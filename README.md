@@ -406,7 +406,7 @@ Program, reward-configuration, options, and participant reads also include a `re
   List the program's configured rewards. Each reward's `groupId` names its group (`null` is Default). Pass `groupId` to list one group's rewards.
 
 - `growsurf_create_campaign_reward`
-  Create a campaign reward.
+  Create a campaign reward. On a `DOUBLE_SIDED` reward, `description` is what the referrer gets and `referralDescription` is what the referred friend gets.
 
 - `growsurf_update_campaign_reward`
   Update a campaign reward by its reward key.
@@ -424,7 +424,7 @@ Program, reward-configuration, options, and participant reads also include a `re
   Request a one-time ticket and upload an allowed file up to 10 MB to the exact host-allowlisted destination selected by GrowSurf. Pass the returned ticket and signed result unchanged to create/update. The tool accepts no upload URL or credential and never retries an upload.
 
 - `growsurf_get_campaign_design` / `growsurf_update_campaign_design`
-  Read or patch design configuration, including the Program Editor Design tab and payout-destination confirmation page copy.
+  Read or patch design configuration, including the Program Editor Design tab and payout-destination confirmation page copy. Send each field at the nested path the read returns; the Terms page is `landingPages.content.terms`.
 
 - `growsurf_get_campaign_emails` / `growsurf_update_campaign_emails`
   Read or patch the Program Editor Emails tab config.

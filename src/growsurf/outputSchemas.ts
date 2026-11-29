@@ -307,7 +307,7 @@ const REWARD: ToolOutputSchema = {
       type: "boolean",
       description: "Whether the reward is enabled. When `false` it is no longer awarded and is hidden from participants.",
     },
-    description: { type: ["string", "null"], description: "The reward description shown to the referrer." },
+    description: { type: ["string", "null"], description: "What the referrer gets, shown to the referrer. A `DOUBLE_SIDED` reward describes the friend's side in `referralDescription`." },
     event: {
       type: "string",
       enum: ["LEAD", "CONVERSION"],
@@ -316,7 +316,7 @@ const REWARD: ToolOutputSchema = {
     },
     referralDescription: {
       type: ["string", "null"],
-      description: "The reward description shown to the referred friend (double-sided rewards only).",
+      description: "What the referred friend gets, shown to the referred friend (`DOUBLE_SIDED` rewards only).",
     },
     referredRewardUpfront: {
       type: "boolean",
@@ -922,7 +922,7 @@ const CAMPAIGN_DESIGN: ToolOutputSchema = {
     },
     landingPages: {
       type: "object",
-      description: "Portal and landing pages: company info, `content`, `styles`, third-party script ids, and SEO meta tags. `content.howItWorksTitle` is the plain-text heading above the How it works steps (up to 255 characters). The Program Page shows it, and the GrowSurf window shows it while `content.howItWorks` is still the starter heading `<h5>How It Works</h5>`. Programs that never set it read back `How it works`; send `null` or blank text to show `How it works` again. `content.howItWorksSteps` replaces the full ordered step array. Each step supports `text`, an optional bold `title`, `imageUrl`, and `iconKey`; `NUMBER` shows the current step number, while keys such as `SHARE` and `REWARD` show starter icons. `isProgramPageEnabled` turns on the Program Page for a referral program. After you turn it on, you cannot turn it off. `programPage` holds the Program Page content: `hero` (including `headlineAccent`, a phrase in the headline to highlight; `headlineAccentStyle`, `SOLID` or `GRADIENT`; and `headlineAccentColor`, a six-digit hex color used by `SOLID`), `blocks`, `sectionOrder`, `sectionVisibility` (`false` hides a section), `headerLinks` (referral programs only, up to 3), `howItWorks` (referral programs only), `applicationForm.fields` (affiliate programs only, 1 to 30 fields), `requirements`, and `messages`. `howItWorks` sets the style of the How it works card. `layout` is `scrim` (photo across the top of the card, title on the photo), `titleAbove` (title above the card, no photo), `none` (title inside the card, no photo), or `imageAbove` (title above the card, photo across the top of the card). `imageUrl` is an `https` photo URL or `null`; without a photo, `scrim` and `imageAbove` show as `titleAbove`. `scrimColor` is the fade color behind the title: `brand`, `brandDeeper`, or `brandDeepest` (shades of `theme.buttons.backgroundColor` that follow later color changes), `black`, or a `#RRGGBB` hex color. `null` saves `brand`. `scrimStrength` (`30` to `100`, default `100`) sets how far up the photo the fade reaches; the fade right behind the title stays strong. A program with no card has no `howItWorks` object, and its first `howItWorks` update must include `layout`. Updates get the same checks as a dashboard save. An array replaces the stored array. Blank `messages` text reads back as the default text.",
+      description: "Portal and landing pages: company info, `content`, `styles`, third-party script ids, and SEO meta tags. The field names below sit inside `landingPages`; send each one nested under it, such as `landingPages.content.terms`. `content.terms` is the HTML of the Terms page, `content.termsTitle` is the title at the top of that page, and `content.termsLinkText` is the Terms link text in the footer. `content.faq`, `content.faqTitle`, and `content.faqLinkText` do the same for the FAQ page. `content.howItWorksTitle` is the plain-text heading above the How it works steps (up to 255 characters). The Program Page shows it, and the GrowSurf window shows it while `content.howItWorks` is still the starter heading `<h5>How It Works</h5>`. Programs that never set it read back `How it works`; send `null` or blank text to show `How it works` again. `content.howItWorksSteps` replaces the full ordered step array. Each step supports `text`, an optional bold `title`, `imageUrl`, and `iconKey`; `NUMBER` shows the current step number, while keys such as `SHARE` and `REWARD` show starter icons. `isProgramPageEnabled` turns on the Program Page for a referral program. After you turn it on, you cannot turn it off. `programPage` holds the Program Page content: `hero` (including `headlineAccent`, a phrase in the headline to highlight; `headlineAccentStyle`, `SOLID` or `GRADIENT`; and `headlineAccentColor`, a six-digit hex color used by `SOLID`), `blocks`, `sectionOrder`, `sectionVisibility` (`false` hides a section), `headerLinks` (referral programs only, up to 3), `howItWorks` (referral programs only), `applicationForm.fields` (affiliate programs only, 1 to 30 fields), `requirements`, and `messages`. `howItWorks` sets the style of the How it works card. `layout` is `scrim` (photo across the top of the card, title on the photo), `titleAbove` (title above the card, no photo), `none` (title inside the card, no photo), or `imageAbove` (title above the card, photo across the top of the card). `imageUrl` is an `https` photo URL or `null`; without a photo, `scrim` and `imageAbove` show as `titleAbove`. `scrimColor` is the fade color behind the title: `brand`, `brandDeeper`, or `brandDeepest` (shades of `theme.buttons.backgroundColor` that follow later color changes), `black`, or a `#RRGGBB` hex color. `null` saves `brand`. `scrimStrength` (`30` to `100`, default `100`) sets how far up the photo the fade reaches; the fade right behind the title stays strong. A program with no card has no `howItWorks` object, and its first `howItWorks` update must include `layout`. Updates get the same checks as a dashboard save. An array replaces the stored array. Blank `messages` text reads back as the default text.",
     },
     theme: {
       type: "object",
@@ -1385,7 +1385,7 @@ const CAMPAIGN_INSTALLATION: ToolOutputSchema = {
             step2Affiliate: { type: "string", enum: ["stripe", "chargebee", "recurly", "restApi"], description: "Affiliate step 2 method." },
             step2Referral: {
               type: "string",
-              enum: ["restApi", "zapier", "stripe", "chargebee", "recurly", "paypal", "hubspot", "salesforce", "klaviyo", "customerio", "baskHealth", "telegra", "mdIntegrations", "lithos", "carevalidate"],
+              enum: ["restApi", "zapier", "stripe", "chargebee", "recurly", "paypal", "hubspot", "highlevel", "salesforce", "klaviyo", "customerio", "baskHealth", "telegra", "mdIntegrations", "lithos", "carevalidate"],
               description:
                 "Referral step 2 method. `baskHealth`, `telegra`, `mdIntegrations`, `lithos`, and `carevalidate` are available only for programs with the `TELEHEALTH` goal.",
             },

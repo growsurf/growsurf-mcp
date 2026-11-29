@@ -16,7 +16,7 @@ Use this skill to turn a user goal into a real GrowSurf program, not just API ca
 - Campaign create seeds type-specific starter content across Design, Emails, Options, Installation, rewards, and the GrowSurf Window. Fetch and review it before patching. Preserve starter content unless the user asks for a specific change.
 - Treat starter content as the default source for Window copy, referred-friend copy, email copy, share settings, landing-page content, and rewards. Do not rebuild the program from scratch unless the user asks for a custom program.
 - Keep rewards conservative until the user confirms money movement, payout funding, tax collection, and approval settings.
-- Fetch before patching large config surfaces. Use `growsurf_get_campaign_design`, `growsurf_get_campaign_emails`, `growsurf_get_campaign_options`, or `growsurf_get_campaign_installation`, then patch only the fields that must change.
+- Fetch before patching large config surfaces. Use `growsurf_get_campaign_design`, `growsurf_get_campaign_emails`, `growsurf_get_campaign_options`, or `growsurf_get_campaign_installation`, then patch only the fields that must change. Send each field at the same nested path the read returned. The Terms page, for example, is `landingPages.content.terms` in Design, not `content.terms`.
 - Finish by proving what changed: fetch the campaign, key configs, and rewards again. Review the returned settings before reporting back.
 - Show the draft, do not just describe it. After a draft program is saved, and again when later work changes or installs a browser-visible GrowSurf flow, call `growsurf_capture_referral_flow_screenshots` and show the returned referrer Window and referred-friend images inline as GrowSurf preview screenshots. Skip this for read-only lookups, config summaries, and server-only API tasks. If they want proof of their own installed site, use the host agent's browser automation tool, such as Playwright or a built-in browser tool, against the real installed page. Do not substitute a mock page unless the real page is unavailable, and say so if that happens.
 
@@ -93,7 +93,7 @@ Use `growsurf_agent_program_creation_eval` when you need one-shot eval prompts o
 
 ### Adjust Rewards
 
-Use `growsurf_list_campaign_rewards` first. Prefer updating existing reward configs over creating duplicates. For new rewards, state whether the reward is visible, active, referrer-only or double-sided, and whether the value has tax-reporting implications.
+Use `growsurf_list_campaign_rewards` first. Prefer updating existing reward configs over creating duplicates. For new rewards, state whether the reward is visible, active, referrer-only or double-sided, and whether the value has tax-reporting implications. A double-sided reward has two descriptions: `description` says what the referrer gets and `referralDescription` says what the referred friend gets. Set both.
 
 To give some participants different rewards, such as partners, use a group. Call `growsurf_list_campaign_groups` first. `growsurf_create_campaign_group` creates an empty group. Add Campaign Rewards with the group's `groupId` only after the person confirms the amounts, and before adding participants or rules. Omit `rules` when creating the group; add them with `growsurf_update_campaign_group` after configuring rewards. Move existing participants with `growsurf_bulk_move_participants`. A move applies to new referrals only.
 

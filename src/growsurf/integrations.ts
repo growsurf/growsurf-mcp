@@ -77,6 +77,7 @@ export const INTEGRATIONS: readonly Integration[] = [
   // CRM & marketing automation
   { key: "hubspot", label: "HubSpot", category: "CRM & marketing automation" },
   { key: "salesforce", label: "Salesforce", category: "CRM & marketing automation" },
+  { key: "highlevel", label: "HighLevel", category: "CRM & marketing automation" },
   { key: "marketo", label: "Marketo", category: "CRM & marketing automation" },
   // Email & ESP
   { key: "mailchimp", label: "Mailchimp", category: "Email & ESP" },

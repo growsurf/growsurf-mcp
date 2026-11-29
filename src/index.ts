@@ -15,7 +15,7 @@ import {
 } from "./compactTools.js";
 export { COMPACT_TOOL_NAMES, SUPPORTED_TOOL_SURFACES, type ToolSurface } from "./compactTools.js";
 
-export const GROWSURF_MCP_VERSION = "0.19.36";
+export const GROWSURF_MCP_VERSION = "0.19.37";
 import { apiLibrarySnippetsInputSchema, renderApiLibrarySnippets } from "./growsurf/apiLibrarySnippets.js";
 import { resolveCampaignClient } from "./growsurf/campaignScope.js";
 import { GrowSurfClient } from "./growsurf/client.js";
@@ -744,6 +744,13 @@ const commissionStructureJsonSchema = {
   ],
   additionalProperties: false,
 } as const;
+
+// `description` is the referrer's side and `referralDescription` the friend's. An agent that
+// folds both sides into `description` leaves the friend's side empty wherever it is shown alone.
+const REWARD_DESCRIPTION_DESCRIPTION =
+  "What the referrer gets. Shown to the referrer, and listed by the `{{campaignRewards}}` email token. Name only the reward, in the words the customer gave, such as `$20` or `1 free month`, because the dashboard and emails show it after words such as \"You earned\". For a `DOUBLE_SIDED` reward, put the friend's reward in `referralDescription`, not here.";
+const REWARD_REFERRAL_DESCRIPTION_DESCRIPTION =
+  "`DOUBLE_SIDED` rewards only. What the referred friend gets, shown to the referred friend. Name only the reward, in the words the customer gave, such as `$20` or `1 free month`. Set it on every `DOUBLE_SIDED` reward; `description` covers the referrer's side only.";
 
 // Writable fields shared by the create and update campaign-reward tools.
 const REWARD_METADATA_DESCRIPTION =
@@ -1519,7 +1526,7 @@ export const createGrowSurfMcpServer = (options: CreateGrowSurfMcpServerOptions 
                     type: {
                       type: "string",
                       enum: ["SINGLE_SIDED", "DOUBLE_SIDED", "MILESTONE", "LEADERBOARD", "AFFILIATE"],
-                      description: "The reward type. Required on every reward. The other fields match `growsurf_create_campaign_reward`.",
+                      description: "The reward type. Required on every reward. The other fields match `growsurf_create_campaign_reward`. On a `DOUBLE_SIDED` reward, set both `description` (what the referrer gets) and `referralDescription` (what the referred friend gets).",
                     },
                   },
                   additionalProperties: true,
@@ -1583,20 +1590,20 @@ export const createGrowSurfMcpServer = (options: CreateGrowSurfMcpServerOptions 
         {
           name: "growsurf_create_campaign_reward",
           description:
-            "Create a new campaign reward (reward config) on your GrowSurf program. `type` must be compatible with the program type (affiliate programs support only AFFILIATE rewards; referral programs support the other types). An AFFILIATE reward also requires `commissionStructure`. A concurrent edit can return `409`; reload the program before retrying. Targets `campaignId` if you pass it, otherwise GROWSURF_CAMPAIGN_ID.",
+            "Create a new campaign reward (reward config) on your GrowSurf program. `type` must be compatible with the program type (affiliate programs support only AFFILIATE rewards; referral programs support the other types). An AFFILIATE reward also requires `commissionStructure`. A `DOUBLE_SIDED` reward has two descriptions: set `description` to what the referrer gets and `referralDescription` to what the referred friend gets. A concurrent edit can return `409`; reload the program before retrying. Targets `campaignId` if you pass it, otherwise GROWSURF_CAMPAIGN_ID.",
           inputSchema: {
             type: "object",
             properties: {
               type: { type: "string", enum: ["SINGLE_SIDED", "DOUBLE_SIDED", "MILESTONE", "LEADERBOARD", "AFFILIATE"] },
               title: { type: "string", maxLength: 100 },
-              description: { type: "string", maxLength: 255 },
+              description: { type: "string", maxLength: 255, description: REWARD_DESCRIPTION_DESCRIPTION },
               event: {
                 type: "string",
                 enum: ["LEAD", "CONVERSION"],
                 description:
                   "The referral event that earns this Campaign Reward. Use `LEAD` for a referred signup or `CONVERSION` for a qualifying action. A `LEAD` reward requires a later custom conversion trigger. Referral reward types only.",
               },
-              referralDescription: { type: ["string", "null"], maxLength: 255 },
+              referralDescription: { type: ["string", "null"], maxLength: 255, description: REWARD_REFERRAL_DESCRIPTION_DESCRIPTION },
               imageUrl: { type: ["string", "null"] },
               imageIconKey: {
                 type: ["string", "null"],
@@ -1671,20 +1678,20 @@ export const createGrowSurfMcpServer = (options: CreateGrowSurfMcpServerOptions 
         {
           name: "growsurf_update_campaign_reward",
           description:
-            "Update an existing campaign reward (reward config) on your GrowSurf program. `campaignRewardId` is the reward key (e.g. crew_...). The reward `type` is immutable. A concurrent edit can return `409`; reload the program before retrying. Targets `campaignId` if you pass it, otherwise GROWSURF_CAMPAIGN_ID.",
+            "Update an existing campaign reward (reward config) on your GrowSurf program. `campaignRewardId` is the reward key (e.g. crew_...). The reward `type` is immutable. On a `DOUBLE_SIDED` reward, `description` is what the referrer gets and `referralDescription` is what the referred friend gets; change each side in its own field. A concurrent edit can return `409`; reload the program before retrying. Targets `campaignId` if you pass it, otherwise GROWSURF_CAMPAIGN_ID.",
           inputSchema: {
             type: "object",
             properties: {
               campaignRewardId: { type: "string" },
               title: { type: "string", maxLength: 100 },
-              description: { type: "string", maxLength: 255 },
+              description: { type: "string", maxLength: 255, description: REWARD_DESCRIPTION_DESCRIPTION },
               event: {
                 type: "string",
                 enum: ["LEAD", "CONVERSION"],
                 description:
                   "The referral event that earns this Campaign Reward. Use `LEAD` for a referred signup or `CONVERSION` for a qualifying action. A `LEAD` reward requires a later custom conversion trigger. Referral reward types only.",
               },
-              referralDescription: { type: ["string", "null"], maxLength: 255 },
+              referralDescription: { type: ["string", "null"], maxLength: 255, description: REWARD_REFERRAL_DESCRIPTION_DESCRIPTION },
               imageUrl: { type: ["string", "null"] },
               imageIconKey: {
                 type: ["string", "null"],
@@ -2085,13 +2092,13 @@ export const createGrowSurfMcpServer = (options: CreateGrowSurfMcpServerOptions 
         {
           name: "growsurf_get_campaign_design",
           description:
-            "Fetch the configured design fields for your GrowSurf program, including GrowSurf Window content, colors, sharing sections, participant avatars under `participantAvatarStyle`, referred-visitor content such as the Claim Offer Popup, the website widget under `widget`, the participant Traffic report under `trafficInsights` (it starts on for new affiliate programs and hidden for referral programs, and every setting is returned with its default copy), participant sign-in copy under `login`, payout-destination confirmation page copy under `payoutDestinationConfirmation`, country-name overrides under `countryLabels`, and the participant Settings panel under `participantSettings` (its `languageSectionTitle` and `languageSectionInstructionsText` label the language picker shown when the program has more than one language). `participantAvatarStyle` is `CHARACTERS`, `INITIALS`, `ANIMALS`, or `GRADIENT`; missing or unknown values mean `INITIALS`. `visualStyle` is the program Style (`GLOW`, `CLEAN`, `FLAT`, `ROUND`, `TINT`, or `GLASS`) and is omitted when the program has no saved Style. The confirmation section is omitted when no confirmation fields are stored. Stored `null` fields are returned as `null`; omitted and `null` fields use localized defaults. Targets `campaignId` if you pass it, otherwise GROWSURF_CAMPAIGN_ID.",
+            "Fetch the configured design fields for your GrowSurf program, including GrowSurf Window content, colors, sharing sections, participant avatars under `participantAvatarStyle`, referred-visitor content such as the Claim Offer Popup, the Terms page, FAQ page, and How it works text under `landingPages.content`, the website widget under `widget`, the participant Traffic report under `trafficInsights` (it starts on for new affiliate programs and hidden for referral programs, and every setting is returned with its default copy), participant sign-in copy under `login`, payout-destination confirmation page copy under `payoutDestinationConfirmation`, country-name overrides under `countryLabels`, and the participant Settings panel under `participantSettings` (its `languageSectionTitle` and `languageSectionInstructionsText` label the language picker shown when the program has more than one language). `participantAvatarStyle` is `CHARACTERS`, `INITIALS`, `ANIMALS`, or `GRADIENT`; missing or unknown values mean `INITIALS`. `visualStyle` is the program Style (`GLOW`, `CLEAN`, `FLAT`, `ROUND`, `TINT`, or `GLASS`) and is omitted when the program has no saved Style. The confirmation section is omitted when no confirmation fields are stored. Stored `null` fields are returned as `null`; omitted and `null` fields use localized defaults. Targets `campaignId` if you pass it, otherwise GROWSURF_CAMPAIGN_ID.",
           inputSchema: { type: "object", properties: {}, additionalProperties: false },
         },
         {
           name: "growsurf_update_campaign_design",
           description:
-            "Update the design configuration for your GrowSurf program, including participant avatars under `participantAvatarStyle`, referred-visitor content such as the Claim Offer Popup and the side content of its GrowSurf page (`referredExperience.offerPageDescription` HTML, up to 5 `offerPageSteps` of `{ text, iconKey }`, and up to 3 `offerPageLinks` of `{ text, url }` where an empty `url` links to the Share URL), the website widget under `widget` (button or card, placement, timing, and visible pages), the participant Traffic report under `trafficInsights`, participant sign-in copy under `login`, payout-destination confirmation page copy under `payoutDestinationConfirmation`, and the participant Settings panel under `participantSettings`, such as the language picker's `languageSectionTitle` (up to 100 characters) and `languageSectionInstructionsText` (up to 255 characters). `trafficInsights.isPublicDisplayed` controls visibility; its labels cannot be blank. `participantAvatarStyle` accepts `CHARACTERS`, `INITIALS`, `ANIMALS`, or `GRADIENT`. `visualStyle` accepts `GLOW`, `CLEAN`, `FLAT`, `ROUND`, `TINT`, or `GLASS`; it sets corners, shadows, button shape and background on program pages and the GrowSurf Window. Changing it also fills `theme.buttons.borderRadius` and the `theme.globalBoxShadow` fields unless the same request sets them. Text fields use the same character limits as the dashboard Program Editor. Text the Program Editor requires, such as Window labels, button text, and status names, cannot be set to `null`, empty, or only spaces. Only supplied `fields` change; omitted fields retain their existing content and arrays replace wholesale. One call can change many fields, so send related changes together instead of one field per call. Read `growsurf_get_campaign_design` first and use its field names and allowed values exactly. An invalid field returns an error that names the field. After a design change is saved, call `growsurf_capture_referral_flow_screenshots` for short-lived preview screenshots of the referrer and referred-friend experiences. They show the saved program, not the customer's site. Image, icon, and link fields must be hosted `http(s)` URLs, not `data:` URIs. Targets `campaignId` if supplied, otherwise `GROWSURF_CAMPAIGN_ID`.",
+            "Update the design configuration for your GrowSurf program, including participant avatars under `participantAvatarStyle`, referred-visitor content such as the Claim Offer Popup and the side content of its GrowSurf page (`referredExperience.offerPageDescription` HTML, up to 5 `offerPageSteps` of `{ text, iconKey }`, and up to 3 `offerPageLinks` of `{ text, url }` where an empty `url` links to the Share URL), the website widget under `widget` (button or card, placement, timing, and visible pages), the participant Traffic report under `trafficInsights`, participant sign-in copy under `login`, payout-destination confirmation page copy under `payoutDestinationConfirmation`, and the participant Settings panel under `participantSettings`, such as the language picker's `languageSectionTitle` (up to 100 characters) and `languageSectionInstructionsText` (up to 255 characters). `trafficInsights.isPublicDisplayed` controls visibility; its labels cannot be blank. `participantAvatarStyle` accepts `CHARACTERS`, `INITIALS`, `ANIMALS`, or `GRADIENT`. `visualStyle` accepts `GLOW`, `CLEAN`, `FLAT`, `ROUND`, `TINT`, or `GLASS`; it sets corners, shadows, button shape and background on program pages and the GrowSurf Window. Changing it also fills `theme.buttons.borderRadius` and the `theme.globalBoxShadow` fields unless the same request sets them. Text fields use the same character limits as the dashboard Program Editor. Text the Program Editor requires, such as Window labels, button text, and status names, cannot be set to `null`, empty, or only spaces. Only supplied `fields` change; omitted fields retain their existing content and arrays replace wholesale. One call can change many fields, so send related changes together instead of one field per call. Read `growsurf_get_campaign_design` first and use its field names and allowed values exactly, at the same nested path. The Terms page, FAQ page, and How it works text sit under `landingPages.content`: send `fields.landingPages.content.terms` (HTML), `fields.landingPages.content.termsTitle`, and `fields.landingPages.content.termsLinkText`, never a top-level `content`. An invalid field returns an error that names the field. When only its parent sections are missing, the error suggests the full path, unless many fields share that name. After a design change is saved, call `growsurf_capture_referral_flow_screenshots` for short-lived preview screenshots of the referrer and referred-friend experiences. They show the saved program, not the customer's site. Image, icon, and link fields must be hosted `http(s)` URLs, not `data:` URIs. Targets `campaignId` if supplied, otherwise `GROWSURF_CAMPAIGN_ID`.",
           inputSchema: {
             type: "object",
             properties: {
@@ -2241,7 +2248,7 @@ export const createGrowSurfMcpServer = (options: CreateGrowSurfMcpServerOptions 
                           step2Affiliate: { type: "string", enum: ["stripe", "chargebee", "recurly", "restApi"] },
                           step2Referral: {
                             type: "string",
-                            enum: ["restApi", "zapier", "stripe", "chargebee", "recurly", "paypal", "hubspot", "salesforce", "klaviyo", "customerio", "baskHealth", "telegra", "mdIntegrations", "lithos", "carevalidate"],
+                            enum: ["restApi", "zapier", "stripe", "chargebee", "recurly", "paypal", "hubspot", "highlevel", "salesforce", "klaviyo", "customerio", "baskHealth", "telegra", "mdIntegrations", "lithos", "carevalidate"],
                             description: "`baskHealth`, `telegra`, `mdIntegrations`, `lithos`, and `carevalidate` are available only for programs with the `TELEHEALTH` goal.",
                           },
                           step3Affiliate: { type: "string", enum: ["paypal", "wise"] },
