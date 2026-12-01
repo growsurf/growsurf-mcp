@@ -584,7 +584,11 @@ const CAMPAIGN_DESIGN: ToolOutputSchema = {
     },
     stats: { type: "object", description: "The participant's referral-progress stats panel. Only `title` is editable." },
     share: { type: "object", description: "Share channels, invite settings, and share-button styling." },
-    signup: { type: "object", description: "Signup form fields, GDPR consent, and button and login text." },
+    signup: {
+      type: "object",
+      description:
+        "Signup form fields, GDPR consent, button and login text, and `messages.stateBlocked`, the message shown to people in a blocked US state.",
+    },
     resources: {
       type: "object",
       description:
@@ -1204,6 +1208,10 @@ const CAMPAIGN_OPTIONS: ToolOutputSchema = {
     payoutThreshold: {
       type: ["integer", "null"],
       description: `Affiliate programs only. Minimum payout ${MONEY_MINOR_UNITS}. \`0\` or \`null\` means no minimum.`,
+    },
+    compliance: {
+      type: "object",
+      description: "US state restrictions: `blockedUsStates`, the two-letter codes of the states the program is not available in.",
     },
     fraud: {
       type: "object",

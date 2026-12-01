@@ -18,7 +18,7 @@ Use this skill to turn a user goal into a real GrowSurf program, not just API ca
 - Keep rewards conservative until the user confirms money movement, payout funding, tax collection, and approval settings.
 - Fetch before patching large config surfaces. Use `growsurf_get_campaign_design`, `growsurf_get_campaign_emails`, `growsurf_get_campaign_options`, or `growsurf_get_campaign_installation`, then patch only the fields that must change. Send each field at the same nested path the read returned. The Terms page, for example, is `landingPages.content.terms` in Design, not `content.terms`.
 - Finish by proving what changed: fetch the campaign, key configs, and rewards again. Review the returned settings before reporting back.
-- Show the draft, do not just describe it. After a draft program is saved, and again when later work changes or installs a browser-visible GrowSurf flow, call `growsurf_capture_referral_flow_screenshots` and show the returned referrer Window and referred-friend images inline as GrowSurf preview screenshots. Skip this for read-only lookups, config summaries, and server-only API tasks. If they want proof of their own installed site, use the host agent's browser automation tool, such as Playwright or a built-in browser tool, against the real installed page. Do not substitute a mock page unless the real page is unavailable, and say so if that happens.
+- Show the draft, do not just describe it. After a draft program is saved, and again when later work changes or installs a browser-visible GrowSurf flow, call `growsurf_capture_referral_flow_screenshots` and show the returned referrer and referred-friend images inline as GrowSurf preview screenshots. Skip this for read-only lookups, config summaries, and server-only API tasks. If they want proof of their own installed site, use the host agent's browser automation tool, such as Playwright or a built-in browser tool, against the real installed page. Do not substitute a mock page unless the real page is unavailable, and say so if that happens.
 
 ## Referral Program Workflow
 
@@ -38,7 +38,7 @@ Use this skill to turn a user goal into a real GrowSurf program, not just API ca
 3. Configure only what the user requested:
    - Design: brand colors, copy, GrowSurf Window sections, share channels, landing-page/referred-friend experience.
    - Emails: participant lifecycle email copy and enabled states.
-   - Options: approval, fraud, referral cookie/credit windows, notification emails.
+   - Options: approval, fraud, US state restrictions, referral cookie/credit windows, notification emails.
    - Installation: share URL, tracking method, referral trigger.
 
 4. Confirm:

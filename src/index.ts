@@ -387,6 +387,7 @@ const addParticipantSchema = z.object({
   referralStatus: z.enum(["CREDIT_PENDING", "CREDIT_AWARDED"]).optional(),
   referredAt: z.number().int().min(0).nullable().optional(),
   ipAddress: z.string().max(255).optional(),
+  usState: z.string().length(2).nullable().optional(),
   fingerprint: z.string().max(255).optional(),
   mobileInstanceId: z.string().max(255).optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),
@@ -2153,7 +2154,7 @@ export const createGrowSurfMcpServer = (options: CreateGrowSurfMcpServerOptions 
         {
           name: "growsurf_get_campaign_options",
           description:
-            "Fetch the Options tab configuration for your GrowSurf program (referral triggers, anti-fraud lists and toggles, affiliate enrollment and application review, notifications, the program's languages under `languages`, and other behavior options). `languages.baseLanguageTranslation` is read-only: it counts Program Editor text that is not in a non-English base language yet, which the customer can translate from Options > Languages in the dashboard. Returns the full object with every field and its current value, the same shape you send back on update. `autoFulfillRewards: false` permits manual fulfillment and does not prove that any reward went undelivered. Targets `campaignId` if you pass it, otherwise GROWSURF_CAMPAIGN_ID.",
+            "Fetch the Options tab configuration for your GrowSurf program (referral triggers, anti-fraud lists and toggles, US state restrictions under `compliance`, affiliate enrollment and application review, notifications, the program's languages under `languages`, and other behavior options). `languages.baseLanguageTranslation` is read-only: it counts Program Editor text that is not in a non-English base language yet, which the customer can translate from Options > Languages in the dashboard. Returns the full object with every field and its current value, the same shape you send back on update. `autoFulfillRewards: false` permits manual fulfillment and does not prove that any reward went undelivered. Targets `campaignId` if you pass it, otherwise GROWSURF_CAMPAIGN_ID.",
           inputSchema: { type: "object", properties: {}, additionalProperties: false },
         },
         {
@@ -2315,7 +2316,7 @@ export const createGrowSurfMcpServer = (options: CreateGrowSurfMcpServerOptions 
         {
           name: "growsurf_capture_referral_flow_screenshots",
           description:
-            "Capture temporary GrowSurf preview screenshots after a draft program is saved. Returns short-lived URLs for the controlled referrer Window and referred-friend experience, with an `expiresAt` timestamp in UTC. The screenshots reflect the saved program at capture time and do not verify installation on the customer's site. A failed inline image alone does not establish that the URL expired. This tool does not accept arbitrary URLs, HTML, JavaScript, or external screenshot targets. Targets `campaignId` if supplied, otherwise `GROWSURF_CAMPAIGN_ID`.",
+            "Capture temporary GrowSurf preview screenshots after a draft program is saved. Returns short-lived URLs for what a participant sees when they share and what a referred friend sees: the program's GrowSurf-hosted pages when it uses them, otherwise the GrowSurf window and the referred-friend experience on a sample page, with an `expiresAt` timestamp in UTC. If a hosted page cannot be loaded, that image shows the sample page instead. The screenshots reflect the saved program at capture time and do not verify installation on the customer's site. A failed inline image alone does not establish that the URL expired. This tool does not accept arbitrary URLs, HTML, JavaScript, or external screenshot targets. Targets `campaignId` if supplied, otherwise `GROWSURF_CAMPAIGN_ID`.",
           inputSchema: { type: "object", properties: {}, additionalProperties: false },
         },
         // Keyless signup disabled 2026-11-03; kept for a possible return.
@@ -2574,7 +2575,7 @@ export const createGrowSurfMcpServer = (options: CreateGrowSurfMcpServerOptions 
         {
           name: "growsurf_add_participant",
           description:
-            "Add or fetch a participant by email. If the email already exists, the existing participant is returned unchanged. One exception: if that participant claimed an offer in the Claim Offer Popup and the signup is not complete yet, this call completes the signup with the original referrer and saves any non-blank `firstName`, `lastName`, and `metadata` you send. This is trusted direct enrollment and bypasses the public application review flow for affiliates. For affiliate programs, set `isAffiliate` to `true` to enroll a new participant as approved or `false` to create a non-affiliate. If you omit it, a valid `referredBy` creates a referred non-affiliate; without a valid referrer, the new participant is enrolled as approved. A valid `referredBy` can be combined with `isAffiliate: true`. A `409` means the same participant is already being added or cannot join right now, so do not retry in a loop. A `422` means the program's fraud rules blocked the participant. Targets `campaignId` if you pass it, otherwise `GROWSURF_CAMPAIGN_ID`.",
+            "Add or fetch a participant by email. If the email already exists, the existing participant is returned unchanged. One exception: if that participant claimed an offer in the Claim Offer Popup and the signup is not complete yet, this call completes the signup with the original referrer and saves any non-blank `firstName`, `lastName`, and `metadata` you send. This is trusted direct enrollment and bypasses the public application review flow for affiliates. For affiliate programs, set `isAffiliate` to `true` to enroll a new participant as approved or `false` to create a non-affiliate. If you omit it, a valid `referredBy` creates a referred non-affiliate; without a valid referrer, the new participant is enrolled as approved. A valid `referredBy` can be combined with `isAffiliate: true`. A `409` means the same participant is already being added or cannot join right now, so do not retry in a loop. A `422` means the program's fraud rules blocked the participant. A `409` with `STATE_RESTRICTED` means the program is not available in the person's US state, so the participant is not added. Pass `usState` to check the state. Targets `campaignId` if you pass it, otherwise `GROWSURF_CAMPAIGN_ID`.",
           inputSchema: {
             type: "object",
             properties: {
@@ -2590,6 +2591,12 @@ export const createGrowSurfMcpServer = (options: CreateGrowSurfMcpServerOptions 
               referralStatus: { type: "string", enum: ["CREDIT_PENDING", "CREDIT_AWARDED"] },
               referredAt: CREATE_PARTICIPANT_REFERRED_AT_INPUT,
               ipAddress: { type: "string", maxLength: 255 },
+              usState: {
+                type: ["string", "null"],
+                minLength: 2,
+                maxLength: 2,
+                description: "The person's US state as a two-letter code, such as `FL`. Omit it when unknown.",
+              },
               fingerprint: { type: "string", maxLength: 255 },
               mobileInstanceId: CREATE_PARTICIPANT_MOBILE_INSTANCE_ID_INPUT,
               metadata: { type: "object", additionalProperties: true },
@@ -2969,7 +2976,7 @@ export const createGrowSurfMcpServer = (options: CreateGrowSurfMcpServerOptions 
         {
           name: "growsurf_create_mobile_participant_token",
           description:
-            "Create or fetch a participant, then create a participant-scoped mobile SDK token via GrowSurf REST. Participant creation is trusted direct enrollment and bypasses the public application review flow for affiliates. The program must have mobile SDK access enabled. `isNew` is `false` when the participant already existed; a repeat call can return `true` while the first signup is still finishing. Targets `campaignId` if you pass it, otherwise `GROWSURF_CAMPAIGN_ID`.",
+            "Create or fetch a participant, then create a participant-scoped mobile SDK token via GrowSurf REST. Participant creation is trusted direct enrollment and bypasses the public application review flow for affiliates. The program must have mobile SDK access enabled. A `409` with `STATE_RESTRICTED` means the program is not available in the person's US state, so no token is created. Pass `usState` to check the state. `isNew` is `false` when the participant already existed; a repeat call can return `true` while the first signup is still finishing. Targets `campaignId` if you pass it, otherwise `GROWSURF_CAMPAIGN_ID`.",
           inputSchema: {
             type: "object",
             properties: {
@@ -2985,6 +2992,12 @@ export const createGrowSurfMcpServer = (options: CreateGrowSurfMcpServerOptions 
               referralStatus: { type: "string", enum: ["CREDIT_PENDING", "CREDIT_AWARDED"] },
               referredAt: CREATE_PARTICIPANT_REFERRED_AT_INPUT,
               ipAddress: { type: "string", maxLength: 255 },
+              usState: {
+                type: ["string", "null"],
+                minLength: 2,
+                maxLength: 2,
+                description: "The person's US state as a two-letter code, such as `FL`. Omit it when unknown.",
+              },
               fingerprint: { type: "string", maxLength: 255 },
               mobileInstanceId: CREATE_PARTICIPANT_MOBILE_INSTANCE_ID_INPUT,
               metadata: { type: "object", additionalProperties: true },

@@ -439,7 +439,7 @@ Program, reward-configuration, options, and participant reads also include a `re
   Serve the program's landing pages from your own domain. Set a hostname such as `refer.example.com`, add the `CNAME` record from the returned `dnsRecord` at your DNS provider, then verify to run a live DNS check. Setting a different domain replaces the current one, and the old domain stops loading right away. Removing the domain sends landing pages back to their GrowSurf URL.
 
 - `growsurf_capture_referral_flow_screenshots`
-  Capture temporary GrowSurf preview screenshots for the current program, after a draft is saved or when the user asks to see it. This returns the controlled referrer Window and referred-friend experience; use browser automation instead to prove the user's installed site.
+  Capture temporary GrowSurf preview screenshots for the current program, after a draft is saved or when the user asks to see it. This returns what a participant sees when they share and what a referred friend sees: the program's GrowSurf-hosted pages when it uses them, otherwise the GrowSurf window and the referred-friend experience on a sample page; use browser automation instead to prove the user's installed site.
 
 - `growsurf_list_campaign_webhooks`
   List the program's webhooks (secrets are never returned).

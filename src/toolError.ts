@@ -20,6 +20,7 @@ const API_ERROR_HINTS = new Map<string, string>([
   ["PARTICIPANT_NOT_FOUND", "No participant in this program matches that `participantId` or `participantEmail`. Check the value, or call `growsurf_list_participants` to find the right participant."],
   ["PAID_PLAN_REQUIRED_ERROR", PLAN_REQUIRED_HINT],
   ["PAYMENT_METHOD_REQUIRED_ERROR", PLAN_REQUIRED_HINT],
+  ["STATE_RESTRICTED", "The program is not available in this person's US state, so no participant was added. Retrying with the same details fails while the state stays blocked. Check the blocked states with `growsurf_get_campaign_options`, under `compliance.blockedUsStates`."],
 ]);
 
 const INTERNAL_SOURCE_LOCATION_PATTERN =

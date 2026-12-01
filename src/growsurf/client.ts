@@ -41,6 +41,7 @@ export type GrowSurfParticipantInput = {
   firstName?: string;
   lastName?: string;
   ipAddress?: string;
+  usState?: string | null;
   fingerprint?: string;
   mobileInstanceId?: string;
   metadata?: Record<string, unknown>;
