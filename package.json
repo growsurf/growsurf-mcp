@@ -1,6 +1,6 @@
 {
   "name": "@growsurfteam/growsurf-mcp",
-  "version": "0.19.38",
+  "version": "0.19.39",
   "mcpName": "com.growsurf/growsurf",
   "description": "Official GrowSurf CLI and Model Context Protocol (MCP) server for referral and affiliate programs.",
   "publishConfig": {
@@ -85,8 +85,8 @@
     "vitest": "^5.0.1"
   },
   "overrides": {
-    "minimatch@>=7 <11.0.1": "11.0.1",
     "proxy-addr": "^2.0.8",
-    "cross-spawn": "^7.1.2"
+    "cross-spawn": "^7.1.2",
+    "minimatch@>=7 <11.0.8": "11.0.8"
   }
 }
