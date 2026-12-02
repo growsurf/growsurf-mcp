@@ -2,8 +2,8 @@ import { z } from "zod";
 import { kotlinString } from "./snippetLiterals.js";
 
 // The native SDKs can release separately, so each platform has its own version.
-const IOS_SDK_GUIDANCE_VERSION = "0.10.6";
-const ANDROID_SDK_GUIDANCE_VERSION = "0.10.6";
+const IOS_SDK_GUIDANCE_VERSION = "0.10.7";
+const ANDROID_SDK_GUIDANCE_VERSION = "0.10.7";
 const IOS_DISTRIBUTION_REPO = "growsurf/growsurf-ios-sdk-distribution";
 const IOS_DISTRIBUTION_URL = `https://github.com/${IOS_DISTRIBUTION_REPO}.git`;
 const IOS_PODSPEC_URL = `https://raw.githubusercontent.com/${IOS_DISTRIBUTION_REPO}/v${IOS_SDK_GUIDANCE_VERSION}/GrowSurfSDK.podspec`;

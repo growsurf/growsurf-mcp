@@ -15,7 +15,7 @@ describe("renderMobileSdkGuide", () => {
       { campaignId: "abc123" },
     );
 
-    expect(text).toContain("iOS SDK version `0.10.6` and Android SDK version `0.10.6`");
+    expect(text).toContain("iOS SDK version `0.10.7` and Android SDK version `0.10.7`");
     expect(text).toContain("GrowSurf.configure");
     expect(text).toContain("GrowSurfSdk.configure");
     expect(text).toContain("addReferredParticipant");
@@ -57,8 +57,8 @@ describe("renderMobileSdkGuide", () => {
     );
 
     expect(text).toContain("growsurf-ios-sdk-distribution");
-    expect(text).toContain("pod 'GrowSurfSDK', :podspec => 'https://raw.githubusercontent.com/growsurf/growsurf-ios-sdk-distribution/v0.10.6/GrowSurfSDK.podspec'");
-    expect(text).toContain("com.growsurf:growsurf-android-sdk:0.10.6");
+    expect(text).toContain("pod 'GrowSurfSDK', :podspec => 'https://raw.githubusercontent.com/growsurf/growsurf-ios-sdk-distribution/v0.10.7/GrowSurfSDK.podspec'");
+    expect(text).toContain("com.growsurf:growsurf-android-sdk:0.10.7");
   });
 
   it("includes install snippets by default", () => {
