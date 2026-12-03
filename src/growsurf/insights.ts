@@ -793,7 +793,7 @@ const buildConfigurationPlan = (input: ProgramDesignAdvisorInput, decisions: Dec
         ...(input.currencyISO && input.currencyISO !== "USD" ? { currencyISO: input.currencyISO } : {}),
         ...(decisions.campaignGoal ? { goal: decisions.campaignGoal } : {}),
       },
-      note: "WRITE: creates a program after the customer confirms its name and creation. Omitted `rewards` keeps starter rewards switched off. Use the exact creation `goal` shown here; it is a different enum from the advisor's `goal`.",
+      note: `WRITE: creates a program after the customer confirms its name and creation. Omitted \`rewards\` keeps starter rewards switched off.${input.programType === "REFERRAL" ? " A double-sided starter or inline reward also turns on GrowSurf-hosted referral links and the Claim Offer page; change them later on the new program's Installation tab." : ""} Use the exact creation \`goal\` shown here; it is a different enum from the advisor's \`goal\`.`,
     },
   ];
   if (input.programType === "REFERRAL" && decisions.trigger) {
