@@ -236,13 +236,6 @@ describe("MCP tool authorization", () => {
       readOnlyHint: false,
       destructiveHint: false,
     });
-    // Keyless signup disabled 2026-11-03; kept for a possible return.
-    // expect(byName.get("growsurf_create_account")?.annotations).toMatchObject({
-    //   readOnlyHint: false,
-    //   destructiveHint: true,
-    //   idempotentHint: false,
-    //   openWorldHint: true,
-    // });
     expect(byName.get("growsurf_capture_referral_flow_screenshots")?.annotations).toMatchObject({
       readOnlyHint: false,
       destructiveHint: false,
@@ -393,8 +386,6 @@ describe("MCP tool authorization", () => {
   it("filters tools by scopes and credential type while retaining unrestricted tools", () => {
     const tools = [
       { name: "growsurf_integration_guide" },
-      // Keyless signup disabled 2026-11-03; kept for a possible return.
-      // { name: "growsurf_create_account" },
       { name: "growsurf_get_campaign" },
       { name: "growsurf_update_campaign" },
       { name: "growsurf_rotate_api_key" },

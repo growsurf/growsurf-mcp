@@ -127,7 +127,7 @@ const envSchema = z.object({
 // `Partial<>` is load-bearing. Every field is `.optional().transform(...)`, and zod 4 infers a
 // transform pipe as a REQUIRED key whose value may be undefined, where zod 3 inferred an optional
 // key. Without this, `createGrowSurfMcpServer({ env })` forces a caller to name all six variables,
-// which broke growsurf-mcp-worker on the 0.18.0 zod bump. The runtime has always treated every
+// which breaks any caller that sets only some of them. The runtime has always treated every
 // field as absent-or-set, so the type says that too.
 export type Env = Partial<z.infer<typeof envSchema>>;
 
@@ -166,15 +166,6 @@ const requireGrowSurfApiKey = (env: Env): GrowSurfClient => {
     uploadAllowedOrigins: env.GROWSURF_UPLOAD_ALLOWED_ORIGINS,
   });
 };
-
-// Keyless signup disabled 2026-11-03; kept for a possible return.
-// const getKeylessGrowSurfClient = (env: Env): GrowSurfClient =>
-//   new GrowSurfClient({
-//     apiKey: env.GROWSURF_API_KEY,
-//     campaignId: env.GROWSURF_CAMPAIGN_ID ?? "",
-//     ...(env.GROWSURF_API_BASE_URL ? { baseUrl: env.GROWSURF_API_BASE_URL } : {}),
-//     uploadAllowedOrigins: env.GROWSURF_UPLOAD_ALLOWED_ORIGINS,
-//   });
 
 // The campaign-scoped tools: every tool that operates on a single program (campaign). Each accepts
 // a `campaignId` argument that overrides GROWSURF_CAMPAIGN_ID (resolved per call via
@@ -1008,14 +999,6 @@ const integrationConnectLinkSchema = z.object({
 });
 
 // ---- Team tools ----
-
-// Keyless signup disabled 2026-11-03; kept for a possible return.
-// const createAccountSchema = z.object({
-//   email: z.string().min(3),
-//   firstName: z.string().min(1).max(255).optional(),
-//   lastName: z.string().min(1).max(255).optional(),
-//   company: z.string().min(1).max(255).optional(),
-// });
 
 const updateTeamSchema = z.object({
   name: z.string().min(1).max(255),
@@ -2319,23 +2302,6 @@ export const createGrowSurfMcpServer = (options: CreateGrowSurfMcpServerOptions 
             "Capture temporary GrowSurf preview screenshots after a draft program is saved. Returns short-lived URLs for what a participant sees when they share and what a referred friend sees: the program's GrowSurf-hosted pages when it uses them, otherwise the GrowSurf window and the referred-friend experience on a sample page, with an `expiresAt` timestamp in UTC. If a hosted page cannot be loaded, that image shows the sample page instead. The screenshots reflect the saved program at capture time and do not verify installation on the customer's site. A failed inline image alone does not establish that the URL expired. This tool does not accept arbitrary URLs, HTML, JavaScript, or external screenshot targets. Targets `campaignId` if supplied, otherwise `GROWSURF_CAMPAIGN_ID`.",
           inputSchema: { type: "object", properties: {}, additionalProperties: false },
         },
-        // Keyless signup disabled 2026-11-03; kept for a possible return.
-        // {
-        //   name: "growsurf_create_account",
-        //   description:
-        //     "Create a brand-new GrowSurf account and return an API key. Requires the authorized owner's explicit approval of account creation and acceptance of GrowSurf's Terms of Service (https://growsurf.com/terms) and Privacy Policy (https://growsurf.com/privacy). This is the only tool that does not require `GROWSURF_API_KEY`. The account starts a 14-day Business trial without a credit card. The new key is returned once in `apiKey`, cannot be recovered through this API, and requires durable secret storage. The hosted OAuth connector is an alternative that retains credentials with the connection. The key stays locked until the owner verifies their email; program and resource endpoints return `403` with `EMAIL_NOT_VERIFIED_ERROR` before verification. Verification unlocks the same key. The welcome email includes verification and set-password links. Unverified accounts are deleted after 7 days. The owner's first dashboard sign-in replaces the API key; the old key then returns `403` with `NOT_AUTHORIZED_ERROR`. Participant emails also require team verification. Personal and disposable email addresses are not accepted.",
-        //   inputSchema: {
-        //     type: "object",
-        //     properties: {
-        //       email: { type: "string" },
-        //       firstName: { type: "string", maxLength: 255 },
-        //       lastName: { type: "string", maxLength: 255 },
-        //       company: { type: "string" },
-        //     },
-        //     required: ["email"],
-        //     additionalProperties: false,
-        //   },
-        // },
         {
           name: "growsurf_get_team",
           description:
@@ -3503,19 +3469,6 @@ export const createGrowSurfMcpServer = (options: CreateGrowSurfMcpServerOptions 
           const result = await growsurf.captureReferralFlowScreenshots();
           return jsonToolResult(result);
         }
-        // Keyless signup disabled 2026-11-03; kept for a possible return.
-        // case "growsurf_create_account": {
-        //   const growsurf = getKeylessGrowSurfClient(env);
-        //   const input = createAccountSchema.parse(request.params.arguments ?? {});
-        //   const body = omitUndefined({
-        //     email: input.email,
-        //     firstName: input.firstName,
-        //     lastName: input.lastName,
-        //     company: input.company,
-        //   }) as Record<string, unknown>;
-        //   const result = await growsurf.createAccount(body);
-        //   return jsonToolResult(result);
-        // }
         case "growsurf_get_team": {
           const growsurf = requireGrowSurfApiKey(env);
           const result = await growsurf.getTeam();

@@ -477,11 +477,6 @@ export class GrowSurfClient {
   // Team operations are not campaign-scoped. See the GrowSurf REST API
   // reference for the full field-level schemas. Every method authenticates.
 
-  // Keyless signup disabled 2026-11-03; kept for a possible return.
-  // async createAccount(body: Record<string, unknown>): Promise<unknown> {
-  //   return this.requestJson("POST", `/accounts`, body, { auth: false });
-  // }
-
   async getTeam(): Promise<unknown> {
     return this.requestJson("GET", `/team`);
   }

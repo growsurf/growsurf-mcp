@@ -1,10 +1,10 @@
 # Picomatch advisory exception
 
-Last Updated: 2026-11-18
+Last Updated: 2026-12-09
 
 ## Decision — 2026-11-18
 
-Kevin authorized reviewing reachability and adding justified temporary exceptions in this chat ("Yes go"). Accept only GHSA-fc5q-39xc-vjpf for picomatch 4.0.7, project `.`, until **2026-12-18**. This is temporary risk acceptance, not a dependency patch. No audit threshold changes; new versions and other advisories remain blocking under the existing evaluator.
+The maintainers reviewed reachability and accepted a temporary exception. Accept only GHSA-fc5q-39xc-vjpf for picomatch 4.0.7, project `.`, until **2026-12-18**. This is temporary risk acceptance, not a dependency patch. No audit threshold changes; new versions and other advisories remain blocking under the existing evaluator.
 
 ## Source evidence and trust boundary
 

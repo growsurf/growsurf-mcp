@@ -425,8 +425,8 @@ const decide = (input: ProgramDesignAdvisorInput): Decisions => {
   return {
     trigger: decideTrigger(input),
     campaignGoal,
-    // Mirrors GOAL_SHARE_VISIBILITY in growsurf-api rest-campaign-write.service.js. These are the
-    // goals whose participants refer other businesses, so they start with LinkedIn shown.
+    // Matches the share-button defaults the REST API applies when a program is created. These are
+    // the goals whose participants refer other businesses, so they start with LinkedIn shown.
     linkedInVisible: campaignGoal === CAMPAIGN_GOAL_FOR_PROFILE.saas_ai || campaignGoal === SALES_LED_SAAS_GOAL || campaignGoal === SALES_LED_HEALTHCARE_GOAL,
     prefersMilestones: input.industry === "media_newsletters" || input.goal === "subscribers" || input.goal === "waitlist",
     salesLed,

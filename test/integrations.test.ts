@@ -40,8 +40,8 @@ describe("integrations registry", () => {
     });
   });
 
-  it("excludes integrations whose dashboard cards are commented out", () => {
-    // XTRM (internal payout rail), Chargify, and Pipedrive are not user-connectable.
+  it("excludes integrations a customer cannot connect", () => {
+    // XTRM, Chargify, and Pipedrive are not user-connectable.
     expect(getIntegration("xtrm")).toBeUndefined();
     expect(getIntegration("chargify")).toBeUndefined();
     expect(getIntegration("pipedrive")).toBeUndefined();

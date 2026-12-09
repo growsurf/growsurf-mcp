@@ -99,7 +99,7 @@ describe("renderInstallKit", () => {
   });
 
   it("never recommends a non-connectable integration (excluded from the registry)", () => {
-    // Pipedrive, Chargify, and XTRM cards are commented out in the dashboard, so a deep link to
+    // Pipedrive, Chargify, and XTRM are not offered in the dashboard, so a deep link to
     // them is dead and the connect-link tool rejects them — they must not appear as suggestions.
     expect(kit).not.toContain("Pipedrive");
     expect(kit).not.toContain("Chargify");
