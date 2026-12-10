@@ -92,6 +92,14 @@ const REQUEST_ID_PATTERN = /^[A-Za-z0-9_.:-]{1,128}$/;
 export const toRequestId = (value: unknown): string | undefined =>
   typeof value === "string" && REQUEST_ID_PATTERN.test(value) ? value : undefined;
 
+// A failed connection or unreadable body is reported in the public error shape, with a code that
+// callers and analytics can count. The outcome of a write may be unknown, so the message says so.
+const toTransportError = (code: string, message: string): GrowSurfRequestError => ({
+  name: "TransportError",
+  code,
+  message: `${message} The request outcome is unknown; check the result before retrying a change.`,
+});
+
 // Adds the API's X-Request-Id to the error, whichever body shape the response had.
 const toError = async (response: Response): Promise<GrowSurfRequestError> => {
   const requestId = toRequestId(response.headers.get("X-Request-Id"));
@@ -739,25 +747,25 @@ export class GrowSurfClient {
       let response: Response;
       try {
         response = await fetch(url, init);
-      } catch (error) {
+      } catch {
         // Rotation is idempotent only when every retry carries the same Idempotency-Key. Other
         // writes retain the conservative no-network-retry behavior because their outcome may be
         // ambiguous after a transport failure.
         if (options?.retryNetworkErrors && options.idempotencyKey && attempt < maxAttempts) {
           continue;
         }
-        throw error;
+        throw toTransportError("API_UNREACHABLE", "The GrowSurf API could not be reached.");
       }
       if (response.ok) {
         try {
           return await response.json();
-        } catch (error) {
+        } catch {
           // A rotation may have committed even when its successful response body was interrupted.
           // Replaying with the same key recovers the original replacement instead of rotating again.
           if (options?.retryNetworkErrors && options.idempotencyKey && attempt < maxAttempts) {
             continue;
           }
-          throw error;
+          throw toTransportError("API_RESPONSE_INCOMPLETE", "The GrowSurf API response could not be read.");
         }
       }
 
