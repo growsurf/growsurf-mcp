@@ -395,6 +395,13 @@ const CREATE_PARTICIPANT_LANGUAGE_INPUT = {
   description: `The language of the participant's portal and program emails. Stored when it is one of the program's languages (\`languages\` in \`growsurf_get_campaign_options\`). A regional tag maps to its language (for example, \`fr-BE\` is stored as \`fr\`). Any other value is ignored and the program's base language applies. Applies only when this call creates the participant. Omit it to use the program's base language. ${PROGRAM_LANGUAGE_CODES_TEXT}`,
 } as const;
 
+const CREATE_PARTICIPANT_GROUP_ID_INPUT = {
+  type: ["string", "null"],
+  minLength: 1,
+  description:
+    "Places the new participant in this group (`grp_…`), or in Default with `null`. This is a manual placement, so the groups' email and domain rules do not apply to them. Applies only when this call creates the participant; to move an existing participant, use `growsurf_update_participant`. An ID that is not a group in this program returns `400` and adds no one.",
+} as const;
+
 const CREATE_PARTICIPANT_REFERRED_AT_INPUT = {
   type: ["integer", "null"],
   minimum: 0,
@@ -2567,11 +2574,7 @@ export const createGrowSurfMcpServer = (options: CreateGrowSurfMcpServerOptions 
               mobileInstanceId: CREATE_PARTICIPANT_MOBILE_INSTANCE_ID_INPUT,
               metadata: { type: "object", additionalProperties: true },
               language: CREATE_PARTICIPANT_LANGUAGE_INPUT,
-              groupId: {
-                type: ["string", "null"],
-                description:
-                  "Places the new participant in this group (`grp_…`), or in Default with `null`. This is a manual placement, so the groups' email and domain rules do not apply to them. Applies only when this call creates the participant; to move an existing participant, use `growsurf_update_participant`. An ID that is not a group in this program returns `400` and adds no one.",
-              },
+              groupId: CREATE_PARTICIPANT_GROUP_ID_INPUT,
             },
             required: ["email"],
             additionalProperties: false,
@@ -2968,6 +2971,7 @@ export const createGrowSurfMcpServer = (options: CreateGrowSurfMcpServerOptions 
               mobileInstanceId: CREATE_PARTICIPANT_MOBILE_INSTANCE_ID_INPUT,
               metadata: { type: "object", additionalProperties: true },
               language: CREATE_PARTICIPANT_LANGUAGE_INPUT,
+              groupId: CREATE_PARTICIPANT_GROUP_ID_INPUT,
             },
             required: ["email"],
             additionalProperties: false,
