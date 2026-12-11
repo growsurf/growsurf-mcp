@@ -1844,7 +1844,7 @@ const CAMPAIGN_ANALYTICS_RESPONSE: ToolOutputSchema = {
     },
     rates: {
       type: "object",
-      description: "Derived referral rates, each a ratio from 0 to 1. Present only when `include` contains `rates`.",
+      description: "Referral rates can exceed 1. A rate is 0 when its denominator is 0. Present only when `include` contains `rates`.",
       properties: {
         referralConversionRate: { type: "number", description: "`referrals` divided by `uniqueImpressions`." },
         participationRate: { type: "number", description: "`participants` divided by `uniqueImpressions`." },

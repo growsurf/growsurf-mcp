@@ -15,7 +15,7 @@ import {
 } from "./compactTools.js";
 export { COMPACT_TOOL_NAMES, SUPPORTED_TOOL_SURFACES, type ToolSurface } from "./compactTools.js";
 
-export const GROWSURF_MCP_VERSION = "0.19.43";
+export const GROWSURF_MCP_VERSION = "0.19.44";
 import { apiLibrarySnippetsInputSchema, renderApiLibrarySnippets } from "./growsurf/apiLibrarySnippets.js";
 import { resolveCampaignClient } from "./growsurf/campaignScope.js";
 import { GrowSurfClient } from "./growsurf/client.js";
@@ -835,6 +835,7 @@ const programResourceCommonFields = {
 };
 
 const PROGRAM_RESOURCE_MAX_FILE_BYTES = 10 * 1024 * 1024;
+const PROGRAM_RESOURCE_MAX_FILE_NAME_LENGTH = 120;
 const PROGRAM_RESOURCE_MAX_BASE64_LENGTH = 4 * Math.ceil(PROGRAM_RESOURCE_MAX_FILE_BYTES / 3);
 const PROGRAM_RESOURCE_MIME_BY_EXTENSION = {
   jpg: ["image/jpeg", "image/jpg"],
@@ -863,7 +864,11 @@ const isStructurallyValidProgramResourceBase64 = (value: string): boolean => {
 };
 
 const prepareProgramResourceFileSchema = z.object({
-  fileName: z.string().min(1).max(120),
+  fileName: z.string().min(1).refine(
+    name => name.length <= 2 * PROGRAM_RESOURCE_MAX_FILE_NAME_LENGTH &&
+      Array.from(name).length <= PROGRAM_RESOURCE_MAX_FILE_NAME_LENGTH,
+    `fileName must contain at most ${PROGRAM_RESOURCE_MAX_FILE_NAME_LENGTH} Unicode code points.`,
+  ),
   mimeType: z.string().min(1),
   fileBase64: z.string().min(4).max(PROGRAM_RESOURCE_MAX_BASE64_LENGTH).refine(
     isStructurallyValidProgramResourceBase64,
@@ -1874,7 +1879,7 @@ export const createGrowSurfMcpServer = (options: CreateGrowSurfMcpServerOptions 
               fileName: {
                 type: "string",
                 minLength: 1,
-                maxLength: 120,
+                maxLength: PROGRAM_RESOURCE_MAX_FILE_NAME_LENGTH,
                 description: "A safe base name with an allowed extension: jpg/jpeg/png/gif/webp/pdf/csv/zip/doc/docx/xls/xlsx/ppt/pptx.",
               },
               mimeType: {

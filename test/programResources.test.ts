@@ -88,6 +88,7 @@ describe("Program Resources", () => {
 
   it("accepts an exact configured HTTPS upload origin and returns only confirmation fields", async () => {
     const fileBytes = Buffer.from("%PDF-safe-test");
+    const fileName = `${"a".repeat(115)}🐬.pdf`;
     const fetchMock = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => {
       if (fetchMock.mock.calls.length === 1) {
         return new Response(JSON.stringify({
@@ -131,7 +132,7 @@ describe("Program Resources", () => {
       const result = await client.callTool({
         name: "growsurf_prepare_program_resource_file",
         arguments: {
-          fileName: "guide.pdf",
+          fileName,
           mimeType: "application/pdf",
           fileBase64: fileBytes.toString("base64"),
         },
@@ -160,7 +161,7 @@ describe("Program Resources", () => {
       );
       const ticketBody = JSON.parse(String((fetchMock.mock.calls[0]?.[1] as RequestInit).body));
       expect(ticketBody).toEqual({
-        fileName: "guide.pdf",
+        fileName,
         mimeType: "application/pdf",
         bytes: fileBytes.byteLength,
       });
@@ -182,7 +183,7 @@ describe("Program Resources", () => {
     ["non-canonical base64", { fileName: "guide.pdf", mimeType: "application/pdf", fileBase64: "AB==" }, "fileBase64"],
     ["data URL", { fileName: "guide.pdf", mimeType: "application/pdf", fileBase64: "data:application/pdf;base64,AAAA" }, "fileBase64"],
     ["unsafe file name", { fileName: "../guide.pdf", mimeType: "application/pdf", fileBase64: "AAAA" }, "fileName"],
-    ["overlong file name", { fileName: `${"a".repeat(117)}.pdf`, mimeType: "application/pdf", fileBase64: "AAAA" }, "fileName"],
+    ["overlong file name", { fileName: `${"a".repeat(116)}🐬.pdf`, mimeType: "application/pdf", fileBase64: "AAAA" }, "fileName"],
     ["mismatched MIME", { fileName: "guide.pdf", mimeType: "image/png", fileBase64: "AAAA" }, "mimeType"],
     ["caller upload URL", {
       fileName: "guide.pdf",
