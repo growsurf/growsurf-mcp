@@ -2215,7 +2215,7 @@ const BULK_DELETE_PARTICIPANTS_RESPONSE: ToolOutputSchema = {
             description: "Per-row outcome.",
           },
           participantId: { type: "string", description: "The resolved participant id. Present when the entry resolved." },
-          email: { type: "string", description: "The resolved participant's email. Present on `DELETED` rows." },
+          email: { type: ["string", "null"], description: "The resolved participant's email on `DELETED` rows, or null when no email is stored." },
           message: { type: "string", description: "Detail for `NOT_FOUND`, `DUPLICATE`, and `ERROR` rows." },
         },
       },
