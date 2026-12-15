@@ -35,7 +35,7 @@ import {
   ACCEPTED_INTEGRATION_KEYS,
 } from "./growsurf/integrations.js";
 import { mobileSdkGuideInputSchema, renderMobileSdkGuide } from "./growsurf/mobileSdkGuide.js";
-import { REWARD_IMAGE_ICON_KEYS, TOOL_OUTPUT_SCHEMAS, type ToolOutputSchema } from "./growsurf/outputSchemas.js";
+import { CLAIM_OFFER_FIELDS, REWARD_IMAGE_ICON_KEYS, TOOL_OUTPUT_SCHEMAS, type ToolOutputSchema } from "./growsurf/outputSchemas.js";
 import { computeParticipantAuthHash } from "./growsurf/participantAuth.js";
 import { PAYOUT_DESTINATION_PROVIDER_INPUTS } from "./growsurf/payoutProviders.js";
 import { PROGRAM_LANGUAGE_CODES_TEXT } from "./growsurf/programLanguages.js";
@@ -2088,17 +2088,67 @@ export const createGrowSurfMcpServer = (options: CreateGrowSurfMcpServerOptions 
         {
           name: "growsurf_get_campaign_design",
           description:
-            "Fetch the configured design fields for your GrowSurf program, including GrowSurf Window content, colors, sharing sections, participant avatars under `participantAvatarStyle`, referred-visitor content such as the Claim Offer Popup, the Terms page, FAQ page, and How it works text under `landingPages.content`, the website widget under `widget`, the participant Traffic report under `trafficInsights` (it starts on for new affiliate programs and hidden for referral programs, and every setting is returned with its default copy), participant sign-in copy under `login`, payout-destination confirmation page copy under `payoutDestinationConfirmation`, country-name overrides under `countryLabels`, and the participant Settings panel under `participantSettings` (its `languageSectionTitle` and `languageSectionInstructionsText` label the language picker shown when the program has more than one language). `participantAvatarStyle` is `CHARACTERS`, `INITIALS`, `ANIMALS`, or `GRADIENT`; missing or unknown values mean `INITIALS`. `visualStyle` is the program Style (`GLOW`, `CLEAN`, `FLAT`, `ROUND`, `TINT`, or `GLASS`) and is omitted when the program has no saved Style. The confirmation section is omitted when no confirmation fields are stored. Stored `null` fields are returned as `null`; omitted and `null` fields use localized defaults. Targets `campaignId` if you pass it, otherwise GROWSURF_CAMPAIGN_ID.",
+            "Fetch the configured design fields for your GrowSurf program, including GrowSurf Window content, colors, sharing sections, participant avatars under `participantAvatarStyle`, Claim Offer fields under `referredExperience.offerPopupFields`, the Terms page, FAQ page, and How it works text under `landingPages.content`, the website widget under `widget`, the participant Traffic report under `trafficInsights` (it starts on for new affiliate programs and hidden for referral programs, and every setting is returned with its default copy), participant sign-in copy under `login`, payout-destination confirmation page copy under `payoutDestinationConfirmation`, country-name overrides under `countryLabels`, and the participant Settings panel under `participantSettings` (its `languageSectionTitle` and `languageSectionInstructionsText` label the language picker shown when the program has more than one language). `participantAvatarStyle` is `CHARACTERS`, `INITIALS`, `ANIMALS`, or `GRADIENT`; missing or unknown values mean `INITIALS`. `visualStyle` is the program Style (`GLOW`, `CLEAN`, `FLAT`, `ROUND`, `TINT`, or `GLASS`) and is omitted when the program has no saved Style. The confirmation section is omitted when no confirmation fields are stored. Stored `null` fields are returned as `null`; omitted and `null` fields use localized defaults. Targets `campaignId` if you pass it, otherwise GROWSURF_CAMPAIGN_ID.",
           inputSchema: { type: "object", properties: {}, additionalProperties: false },
         },
         {
           name: "growsurf_update_campaign_design",
           description:
-            "Update the design configuration for your GrowSurf program, including participant avatars under `participantAvatarStyle`, referred-visitor content such as the Claim Offer Popup and the side content of its GrowSurf page (`referredExperience.offerPageDescription` HTML, up to 5 `offerPageSteps` of `{ text, iconKey }`, and up to 3 `offerPageLinks` of `{ text, url }` where an empty `url` links to the Share URL), the website widget under `widget` (button or card, placement, timing, and visible pages), the participant Traffic report under `trafficInsights`, participant sign-in copy under `login`, payout-destination confirmation page copy under `payoutDestinationConfirmation`, and the participant Settings panel under `participantSettings`, such as the language picker's `languageSectionTitle` (up to 100 characters) and `languageSectionInstructionsText` (up to 255 characters). `trafficInsights.isPublicDisplayed` controls visibility; its labels cannot be blank. `participantAvatarStyle` accepts `CHARACTERS`, `INITIALS`, `ANIMALS`, or `GRADIENT`. `visualStyle` accepts `GLOW`, `CLEAN`, `FLAT`, `ROUND`, `TINT`, or `GLASS`; it sets corners, shadows, button shape and background on program pages and the GrowSurf Window. Changing it also fills `theme.buttons.borderRadius` and the `theme.globalBoxShadow` fields unless the same request sets them. Text fields use the same character limits as the dashboard Program Editor. Text the Program Editor requires, such as Window labels, button text, and status names, cannot be set to `null`, empty, or only spaces. Only supplied `fields` change; omitted fields retain their existing content and arrays replace wholesale. One call can change many fields, so send related changes together instead of one field per call. Read `growsurf_get_campaign_design` first and use its field names and allowed values exactly, at the same nested path. The Terms page, FAQ page, and How it works text sit under `landingPages.content`: send `fields.landingPages.content.terms` (HTML), `fields.landingPages.content.termsTitle`, and `fields.landingPages.content.termsLinkText`, never a top-level `content`. An invalid field returns an error that names the field. When only its parent sections are missing, the error suggests the full path, unless many fields share that name. After a design change is saved, call `growsurf_capture_referral_flow_screenshots` for short-lived preview screenshots of the referrer and referred-friend experiences. They show the saved program, not the customer's site. Image, icon, and link fields must be hosted `http(s)` URLs, not `data:` URIs. Targets `campaignId` if supplied, otherwise `GROWSURF_CAMPAIGN_ID`.",
+            "Update the design configuration for your GrowSurf program, including participant avatars under `participantAvatarStyle`, Claim Offer fields under `referredExperience.offerPopupFields` and the side content of its GrowSurf page (`referredExperience.offerPageDescription` HTML, up to 5 `offerPageSteps` of `{ text, iconKey }`, and up to 3 `offerPageLinks` of `{ text, url }` where an empty `url` links to the Share URL), the website widget under `widget` (button or card, placement, timing, and visible pages), the participant Traffic report under `trafficInsights`, participant sign-in copy under `login`, payout-destination confirmation page copy under `payoutDestinationConfirmation`, and the participant Settings panel under `participantSettings`, such as the language picker's `languageSectionTitle` (up to 100 characters) and `languageSectionInstructionsText` (up to 255 characters). `trafficInsights.isPublicDisplayed` controls visibility; its labels cannot be blank. `participantAvatarStyle` accepts `CHARACTERS`, `INITIALS`, `ANIMALS`, or `GRADIENT`. `visualStyle` accepts `GLOW`, `CLEAN`, `FLAT`, `ROUND`, `TINT`, or `GLASS`; it sets corners, shadows, button shape and background on program pages and the GrowSurf Window. Changing it also fills `theme.buttons.borderRadius` and the `theme.globalBoxShadow` fields unless the same request sets them. Text fields use the same character limits as the dashboard Program Editor. Text the Program Editor requires, such as Window labels, button text, and status names, cannot be set to `null`, empty, or only spaces. Only supplied `fields` change; omitted fields retain their existing content and arrays replace wholesale. One call can change many fields, so send related changes together instead of one field per call. Read `growsurf_get_campaign_design` first and use its field names and allowed values exactly, at the same nested path. The Terms page, FAQ page, and How it works text sit under `landingPages.content`: send `fields.landingPages.content.terms` (HTML), `fields.landingPages.content.termsTitle`, and `fields.landingPages.content.termsLinkText`, never a top-level `content`. An invalid field returns an error that names the field. When only its parent sections are missing, the error suggests the full path, unless many fields share that name. After a design change is saved, call `growsurf_capture_referral_flow_screenshots` for short-lived preview screenshots of the referrer and referred-friend experiences. They show the saved program, not the customer's site. Image, icon, and link fields must be hosted `http(s)` URLs, not `data:` URIs. Targets `campaignId` if supplied, otherwise `GROWSURF_CAMPAIGN_ID`.",
           inputSchema: {
             type: "object",
             properties: {
-              fields: { type: "object", additionalProperties: true },
+              fields: {
+                type: "object",
+                additionalProperties: true,
+                properties: {
+                  referredExperience: {
+                    type: "object",
+                    additionalProperties: true,
+                    properties: {
+                      offerPopupFields: {
+                        ...CLAIM_OFFER_FIELDS,
+                        uniqueItems: true,
+                        contains: { type: "object", required: ["key"], properties: { key: { const: "email" } } },
+                        maxContains: 1,
+                        allOf: [
+                          { contains: { properties: { key: { const: "firstName" } } }, minContains: 0, maxContains: 1 },
+                          { contains: { properties: { key: { const: "lastName" } } }, minContains: 0, maxContains: 1 },
+                          {
+                            contains: { properties: { key: { not: { enum: ["email", "firstName", "lastName"] } } } },
+                            minContains: 0,
+                            maxContains: 50,
+                          },
+                        ],
+                        items: {
+                          ...CLAIM_OFFER_FIELDS.items,
+                          required: ["key", "type", "label", "isRequired"],
+                          additionalProperties: false,
+                          allOf: [
+                            {
+                              if: { properties: { key: { enum: ["email", "firstName", "lastName"] } } },
+                              then: { properties: { type: { const: "text" } }, not: { required: ["title"] } },
+                            },
+                            {
+                              if: { properties: { key: { const: "email" } } },
+                              then: { properties: { isRequired: { const: true } }, not: { required: ["placeholder"] } },
+                            },
+                            {
+                              if: { properties: { type: { enum: ["dropdown", "radio"] } } },
+                              then: { required: ["options"] },
+                              else: { not: { required: ["options"] } },
+                            },
+                            {
+                              if: { properties: { type: { enum: ["radio", "checkbox"] } } },
+                              then: { not: { required: ["placeholder"] } },
+                            },
+                          ],
+                        },
+                      },
+                    },
+                  },
+                },
+              },
             },
             required: ["fields"],
             additionalProperties: false,

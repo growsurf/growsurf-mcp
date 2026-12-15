@@ -559,6 +559,25 @@ const DELETE_PROGRAM_RESOURCE_RESPONSE: ToolOutputSchema = {
   },
 };
 
+export const CLAIM_OFFER_FIELDS = {
+  type: "array",
+  minItems: 1,
+  maxItems: 53,
+  description: "Fields on the popup and hosted Claim Offer page in display order. Include one required email, optional firstName and lastName, and up to 50 custom fields. Use text for email and names. Set the email hint with offerPopupEmailPlaceholder.",
+  items: {
+    type: "object",
+    properties: {
+      key: { type: "string", minLength: 1, maxLength: 40, pattern: "^[^_\\s]+$", not: { enum: ["gdprAgreements", "prototype", "constructor"] }, description: "Unique contact field or camelCase metadata key." },
+      type: { type: "string", enum: ["text", "textarea", "number", "dropdown", "radio", "checkbox"] },
+      label: { type: "string", description: "Up to 255 characters for new labels. Older labels can be longer when you send the original list back unchanged." },
+      isRequired: { type: "boolean", description: "Always true for email." },
+      title: { type: "string", minLength: 1, pattern: "\\S", maxLength: 255, description: "Custom field name. Its camelCase key must match key." },
+      placeholder: { type: "string", maxLength: 255, description: "Hint for names and custom text, textarea, number or dropdown fields." },
+      options: { type: "array", minItems: 1, uniqueItems: true, items: { type: "string", minLength: 1, pattern: "\\S", maxLength: 255 }, description: "Required for dropdown and radio fields only." },
+    },
+  },
+};
+
 const CAMPAIGN_DESIGN: ToolOutputSchema = {
   type: "object",
   description:
@@ -695,10 +714,11 @@ const CAMPAIGN_DESIGN: ToolOutputSchema = {
         offerPopupSecondaryLinkText: { type: ["string", "null"], maxLength: 100, description: "Optional post-claim link text." },
         offerPopupSecondaryLinkUrl: { type: ["string", "null"], maxLength: 255, description: "Optional post-claim link destination. When saving, use `http://` or `https://`. Send `null` or an empty string to clear it." },
         isOfferPopupOverlayDimmed: { type: "boolean", description: "Whether a centered popup dims the page behind it." },
+        offerPopupFields: CLAIM_OFFER_FIELDS,
         offerPopupEmailPlaceholder: {
           type: ["string", "null"],
           maxLength: 100,
-          description: "Hint text inside the popup's email field. Leave it empty to reuse the email field label from your signup form.",
+          description: "Hint inside the Claim Offer email field. Leave it empty to use the email label.",
         },
         offerPopupPromoCodeCopyLabel: {
           type: ["string", "null"],
