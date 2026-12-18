@@ -93,6 +93,24 @@ Published tool names and fields use `campaign` for a program, including `campaig
 
 To delete one participant, pass one ID or email in `participants` to `growsurf_bulk_delete_participants`. The same permanent-deletion warnings apply. A separate single-participant tool is not needed. Program deletion and explicit reward fulfillment are outside this MCP tool set; completing a program is not deletion, and configuring a reward is not proof that it was delivered.
 
+## Optional v2 connection
+
+Add `--v2` to use up to 17 tools for programs, participants, setup and guidance. Without an API key, you can use the three guidance tools. Your plan and API key permissions determine which other tools you can use. For legacy keys, GrowSurf checks the key owner’s plan.
+
+The three tools that make changes are `create_program` (drafts only), `add_participant` and `update_participant`. Adding a participant can send emails or issue rewards. In affiliate programs, direct enrollment bypasses application review.
+
+To read participant data without making changes, run
+
+```bash
+growsurf-mcp --v2 --read-only --toolsets=participants
+```
+
+Choose one or more of `programs`, `participants`, `setup` and `guidance`, separated by commas. These filters limit this connection. They do not change your API key permissions.
+
+Use `list_programs` to find a `campaignId`. Pass each argument directly, for example `{"campaignId":"YOUR_PROGRAM_ID","section":"installation"}` for `get_program_settings`. Results are summaries limited to 24,000 bytes. Pass `nextOffset` as `offset` or use the returned `nextId` to continue a list. If a result has `truncated: true` without a next page, use the full connection for details.
+
+Omit `--v2` and its filters to return to the full connection. Use `--compact` separately for the compact connection.
+
 ## Optional compact connection
 
 The default connection lists all 71 tools. Add `--compact` to select 32 tools for program setup, installation, participant management, referral tracking, rewards, and analytics. Your credential permissions can reduce the visible set further.

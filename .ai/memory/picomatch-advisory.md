@@ -1,6 +1,10 @@
-# Picomatch advisory exception
+# Picomatch advisory history
 
-Last Updated: 2026-12-09
+Last Updated: 2026-12-18
+
+## Closed — 2026-12-18
+
+GitHub withdrew [GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf). We removed the expired exception from `.audit-exceptions.json`. The dependency versions and audit thresholds stayed the same. The November review below is historical.
 
 ## Decision — 2026-11-18
 

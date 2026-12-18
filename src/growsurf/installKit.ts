@@ -54,6 +54,7 @@ export const renderIntegrationGuide = (
   input: z.infer<typeof integrationGuideInputSchema>,
   env: InstallKitEnv = {},
   formatToolReferences: (text: string) => string = (text) => text,
+  includeMcpTools = true,
 ) => {
   const campaignId = env.campaignId ?? "YOUR_CAMPAIGN_ID";
 
@@ -113,10 +114,12 @@ export const renderIntegrationGuide = (
         "",
         "- **If the qualifying action is a purchase** and the stack uses Stripe, Chargebee, or Recurly, recommend connecting that billing integration so referred purchases are tracked automatically (see the \"Connect integrations\" section below).",
         "",
-        "MCP tools you’ll likely use:",
+        includeMcpTools ? "MCP tools you’ll likely use:" : "",
         formatToolReferences("- `growsurf_add_participant`"),
         formatToolReferences("- `growsurf_trigger_referral` (only needed for `signup_plus_qualifying_action`)"),
-        formatToolReferences("- `growsurf_get_campaign` (to inspect rewards/type quickly)"),
+        formatToolReferences(includeMcpTools
+          ? "- `growsurf_get_campaign` (to inspect rewards/type quickly)"
+          : "- `growsurf_list_campaign_rewards`"),
         "",
       ].join("\n"),
     );
@@ -139,7 +142,7 @@ export const renderIntegrationGuide = (
         "- **Automate sale tracking**: if they use Stripe, recommend connecting it so referred sales are recorded automatically instead of you calling record-sale (see the \"Connect integrations\" section below).",
         "- **Pay commissions**: recommend connecting PayPal or Wise based on the customer's payout workflow (see the \"Connect integrations\" section below).",
         "",
-        "MCP tools you’ll likely use:",
+        includeMcpTools ? "MCP tools you’ll likely use:" : "",
         formatToolReferences("- `growsurf_get_campaign_options`"),
         formatToolReferences("- `growsurf_add_participant`"),
         formatToolReferences("- `growsurf_record_sale`"),
@@ -219,7 +222,7 @@ export const renderIntegrationGuide = (
     "",
     "`<key>` is the integration's id, for example " +
       stackKeyExamples +
-      formatToolReferences(". A few are camelCase (`constantContact`, `helpScout`). Or call the MCP tool `growsurf_get_integration_connect_link` with an integration key to get the exact link and label back; it also lists every supported key."),
+      (formatToolReferences(". A few are camelCase (`constantContact`, `helpScout`). Or call the MCP tool `growsurf_get_integration_connect_link` with an integration key to get the exact link and label back; it also lists every supported key.") || "."),
     "",
   ];
 
@@ -268,7 +271,7 @@ export const renderIntegrationGuide = (
     );
   }
 
-  sections.push(
+  if (includeMcpTools) sections.push(
     [
       "### 7) What this MCP server does / does not do",
       "",

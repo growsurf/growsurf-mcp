@@ -2841,3 +2841,86 @@ export const TOOL_OUTPUT_SCHEMAS: Readonly<Record<string, ToolOutputSchema>> = {
   growsurf_webhook_normalize: WEBHOOK_NORMALIZATION_RESULT,
   growsurf_get_integration_connect_link: INTEGRATION_CONNECT_LINK,
 };
+
+// V2 returns summaries. This same field tree limits both text and structured results.
+// Never pass through an opaque REST object, even when its parent is a public field.
+export type SummaryField = {
+  type: "string" | "boolean" | "number" | "object" | "array" | readonly ["number", "null"];
+  properties?: Record<string, SummaryField>;
+  items?: SummaryField;
+};
+const textField = { type: "string" } as const;
+const flag = { type: "boolean" } as const;
+const count = { type: "number" } as const;
+const summary = (properties: Record<string, SummaryField>) => ({ type: "object" as const, properties });
+const rows = (items: SummaryField) => ({ type: "array" as const, items });
+const programSummary = summary({
+  id: textField, name: textField, type: textField, status: textField, currencyISO: textField,
+  participantCount: count, referralCount: count,
+});
+const participantSummary = {
+  id: textField, isAffiliate: flag, referralStatus: textField, referralCount: count, rank: count,
+};
+const participantDetail = summary({
+  ...participantSummary, email: textField, firstName: textField, lastName: textField, isNew: flag,
+  unsubscribed: flag, language: textField, referredBy: textField, shareUrl: textField,
+});
+const guide = summary({ markdown: textField });
+const settings = {
+  design: {
+    visualStyle: textField, participantAvatarStyle: textField,
+    header: summary({ preText: textField, postText: textField, referralsMadeText: textField, yourRankText: textField }),
+  },
+  options: {
+    autoFulfillRewards: flag, requireManualRewardApproval: flag, requireParticipantAuth: flag,
+    affiliateApplicationMode: textField, referralCookieWindowDays: count,
+    referralCreditWindowDays: { type: ["number", "null"] as const }, attributionModel: textField,
+    languages: summary({ baseLanguage: textField, additionalLanguages: rows(textField), showFlags: flag }),
+  },
+  installation: {
+    referralTrigger: textField, signupEvent: textField, useGrowSurfHostedLinks: flag,
+    shareUrl: textField, allowedUrls: rows(textField), mobile: summary({ isEnabled: flag }),
+  },
+  emails: Object.fromEntries(Object.keys(CAMPAIGN_EMAILS.properties as object)
+    .filter(name => name !== "settings")
+    .map(name => [name, summary({ isEnabled: flag, subject: textField })])),
+};
+export const V2_SETTINGS = settings;
+// Use the documented channels, never arbitrary keys from a response.
+export const V2_SHARE_CHANNELS = Object.keys(CAMPAIGN_ANALYTICS_TOTALS.properties)
+  .filter(key => key.endsWith("Shares") && key !== "totalShares");
+export const V2_OUTPUT_SCHEMAS = {
+  list_programs: summary({ campaigns: rows(programSummary), nextOffset: count }),
+  get_program: programSummary,
+  create_program: programSummary,
+  get_program_settings: {
+    type: "object" as const,
+    description: "The requested section's design, email, option or installation summary.",
+  },
+  list_rewards: summary({ rewards: rows(summary({
+    id: textField, title: textField, type: textField, event: textField, groupId: textField,
+    conversionsRequired: count, isVisible: flag, isUnlimited: flag, limit: count,
+  })), nextOffset: count }),
+  get_program_analytics: summary({
+    startDate: count, endDate: count, analytics: summary({
+      participants: count, referrals: count, impressions: count, uniqueImpressions: count, invites: count,
+      ...Object.fromEntries(V2_SHARE_CHANNELS.map(key => [key, count])),
+      totalShares: count, totalCommissionCount: count,
+    }),
+  }),
+  list_participants: summary({ participants: rows(summary(participantSummary)), limit: count, nextId: textField }),
+  get_participant: participantDetail,
+  add_participant: participantDetail,
+  update_participant: participantDetail,
+  list_participant_activity: summary({ activityLogs: rows(summary({ type: textField, createdAt: count, text: textField })), limit: count, offset: count }),
+  get_team: summary({ name: textField, verificationStatus: textField }),
+  list_integrations: summary({ integrations: rows(summary({
+    id: textField, name: textField, connected: flag, enabled: flag, autoDisabled: flag,
+  })), nextOffset: count }),
+  list_webhooks: summary({ webhooks: rows(summary({
+    id: textField, events: rows(textField), isEnabled: flag, failureCount: count, autoDisabledDueToFailures: flag,
+  })), nextOffset: count }),
+  design_program: guide,
+  troubleshoot_referrals: guide,
+  get_integration_guide: guide,
+};

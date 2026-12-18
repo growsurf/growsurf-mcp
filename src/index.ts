@@ -6,8 +6,12 @@ import {
   ListResourcesRequestSchema,
   ListToolsRequestSchema,
   ReadResourceRequestSchema,
+  type CallToolRequest,
+  type CallToolResult,
   type Tool,
 } from "@modelcontextprotocol/sdk/types.js";
+import { prepareV2Catalog, type GrowSurfV2Options } from "./v2.js";
+export { GROWSURF_V2_SCOPES, GROWSURF_V2_TOOL_NAMES, type GrowSurfV2Options } from "./v2.js";
 import { z } from "zod";
 import {
   buildCompactTools, compactAuthoredText, compactPlannedCall, resolveCompactCall,
@@ -1259,11 +1263,6 @@ export const createGrowSurfMcpServer = (options: CreateGrowSurfMcpServerOptions 
   const isCompact = toolSurface === "compact";
   const formatToolReferences = (text: string) => isCompact ? compactAuthoredText(text) : text;
 
-  // Shared env shape for the install-kit renderers (decoupled from the MCP Env).
-  const installKitEnv = {
-    campaignId: env.GROWSURF_CAMPAIGN_ID,
-  };
-
   const server = new Server(
     {
       name: "growsurf-mcp",
@@ -1338,6 +1337,35 @@ export const createGrowSurfMcpServer = (options: CreateGrowSurfMcpServerOptions 
     })) };
   });
 
+  const { getAvailableTools, callTool } = buildToolRuntime(env, options, formatToolReferences);
+  server.setRequestHandler(ListToolsRequestSchema, async () => {
+    const tools = getAvailableTools();
+    if (!options.resolveCredentialContext) return { tools };
+    return { tools: filterToolsForCredential(tools, await options.resolveCredentialContext()) };
+  });
+  server.setRequestHandler(CallToolRequestSchema, callTool);
+  return server;
+};
+
+/** Prepare an opt-in catalog without using a credential or contacting GrowSurf. */
+export const prepareGrowSurfV2 = (options: GrowSurfV2Options = {}) => {
+  const env = options.env ?? getEnv();
+  const runtime = buildToolRuntime(env, options, text => text);
+  return prepareV2Catalog(options, GROWSURF_MCP_VERSION, runtime.getAvailableTools(), (token, format) => {
+    const boundEnv = { ...env, GROWSURF_API_KEY: token ?? env.GROWSURF_API_KEY };
+    return buildToolRuntime(boundEnv, options, format, true).callTool;
+  });
+};
+
+// Each connection has its own downstream credential. Only the original handlers call REST.
+const buildToolRuntime = (
+  env: Env,
+  options: CreateGrowSurfMcpServerOptions,
+  formatToolReferences: (text: string) => string,
+  summaryOnly = false,
+) => {
+  const installKitEnv = { campaignId: env.GROWSURF_CAMPAIGN_ID };
+  const isCompact = options.toolSurface === "compact";
   // Builds the static tool catalog once per server while leaving credential filtering request-scoped.
   const buildToolsWithMetadata = () => {
     const tools: Tool[] = [
@@ -3187,16 +3215,7 @@ export const createGrowSurfMcpServer = (options: CreateGrowSurfMcpServerOptions 
     return isCompact ? (compactToolsCache ??= buildCompactTools(fullTools)) : fullTools;
   };
   const toolInputGuards = new Map<string, ToolInputGuard>();
-  server.setRequestHandler(ListToolsRequestSchema, async () => {
-    const toolsWithMetadata = getAvailableTools();
-    // Hosted transports can hide tools that a verified credential cannot use. Omitting the
-    // resolver preserves the local/stdio server's existing all-tools discovery behavior.
-    if (!options.resolveCredentialContext) return { tools: toolsWithMetadata };
-    const credentialContext = await options.resolveCredentialContext();
-    return { tools: filterToolsForCredential(toolsWithMetadata, credentialContext) };
-  });
-
-  server.setRequestHandler(CallToolRequestSchema, async (request) => {
+  const callTool = async (request: CallToolRequest): Promise<CallToolResult> => {
     try {
       const listedTool = getAvailableTools().find((tool) => tool.name === request.params.name);
       if (isCompact && !listedTool) {
@@ -3228,7 +3247,7 @@ export const createGrowSurfMcpServer = (options: CreateGrowSurfMcpServerOptions 
       switch (request.params.name) {
         case "growsurf_integration_guide": {
           const input = integrationGuideInputSchema.parse(request.params.arguments ?? {});
-          const text = renderIntegrationGuide(input, installKitEnv, formatToolReferences);
+          const text = renderIntegrationGuide(input, installKitEnv, formatToolReferences, !summaryOnly);
           return markdownToolResult(text);
         }
         case "growsurf_agent_program_creation_eval": {
@@ -3241,7 +3260,7 @@ export const createGrowSurfMcpServer = (options: CreateGrowSurfMcpServerOptions 
           const advice = buildProgramDesignAdvice(input, options.insights, isCompact ? {
             mapConfigurationCall: compactPlannedCall,
             formatToolReferences,
-          } : {});
+          } : { summaryOnly });
           // A proposed call must satisfy the same public input contract as an executed call.
           // This checks the plan without performing any of its writes.
           for (const step of advice.configurationPlan) {
@@ -3258,7 +3277,9 @@ export const createGrowSurfMcpServer = (options: CreateGrowSurfMcpServerOptions 
         }
         case "growsurf_troubleshoot_referral_tracking": {
           const input = troubleshootReferralTrackingInputSchema.parse(request.params.arguments ?? {});
-          return markdownToolResult(renderTroubleshootingGuide(input, options.insights, { campaignId: env.GROWSURF_CAMPAIGN_ID, formatToolReferences }));
+          return markdownToolResult(renderTroubleshootingGuide(input, options.insights, {
+            campaignId: env.GROWSURF_CAMPAIGN_ID, formatToolReferences, summaryOnly,
+          }));
         }
         case "growsurf_mobile_sdk_guide": {
           const input = mobileSdkGuideInputSchema.parse(request.params.arguments ?? {});
@@ -3990,9 +4011,8 @@ export const createGrowSurfMcpServer = (options: CreateGrowSurfMcpServerOptions 
           return { content: [{ type: "text", text: `Unknown tool: ${request.params.name}` }], isError: true };
       }
     } catch (err) {
-      return { content: [{ type: "text", text: toToolErrorText(err) }], isError: true };
+      return { content: [{ type: "text", text: toToolErrorText(err, !summaryOnly) }], isError: true };
     }
-  });
-
-  return server;
+  };
+  return { getAvailableTools, callTool };
 };

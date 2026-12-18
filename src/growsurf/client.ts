@@ -68,7 +68,7 @@ export type PreparedProgramResourceFile = {
   };
 };
 
-const DEFAULT_BASE_URL = "https://api.growsurf.com/v2";
+export const DEFAULT_BASE_URL = "https://api.growsurf.com/v2";
 const MAX_AUTOMATIC_RETRY_DELAY_MS = 5000;
 const PROGRAM_RESOURCE_UPLOAD_RESPONSE_MAX_BYTES = 256 * 1024;
 

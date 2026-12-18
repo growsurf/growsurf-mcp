@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { codeBlock, table, tableCell } from "./markdown.js";
-import { REWARD_DIAGNOSTIC_GUIDANCE } from "./rewardEvidence.js";
+import { V2_OUTPUT_SCHEMAS, V2_SETTINGS } from "./outputSchemas.js";
+import { REWARD_DIAGNOSTIC_GUIDANCE, REWARD_RECORD_GUIDANCE } from "./rewardEvidence.js";
 
 // Program-design advisor and referral-tracking troubleshooter.
 //
@@ -281,7 +282,7 @@ const CAMPAIGN_GOAL_FOR_GOAL: Partial<Record<AdvisorGoal, string>> = {
   waitlist: "WAITLIST",
 };
 
-const CURRENCY_ISO_PATTERN = /^[A-Za-z]{3}$/;
+export const CURRENCY_ISO_PATTERN = /^[A-Za-z]{3}$/;
 
 /** Counts Unicode characters as JSON Schema does, including characters outside the BMP. */
 const inputText = (minimum = 0, maximum = Infinity) => z.string().refine((value) => {
@@ -891,11 +892,13 @@ const renderAdviceSummary = (
   "",
   ...decisions.unresolved.map((choice) => `- ${choice}`),
   "",
-  "Proposed calls only. After confirmation, use the new program's returned id for every `<new-program-id>` and read each tab before patching it. No reward is created by this plan.",
-  codeBlock("json", JSON.stringify(configurationPlan, null, 2)),
-  "",
-  "Call again with `detail: \"full\"` for all available reward, qualifying-action, sharing, and integration figures with their caveats.",
-  "",
+  ...(configurationPlan.length ? [
+    "Proposed calls only. After confirmation, use the new program's returned id for every `<new-program-id>` and read each tab before patching it. No reward is created by this plan.",
+    codeBlock("json", JSON.stringify(configurationPlan, null, 2)),
+    "",
+    "Call again with `detail: \"full\"` for all available reward, qualifying-action, sharing, and integration figures with their caveats.",
+    "",
+  ] : []),
 ];
 
 /** Builds the advice and its proposed calls from the same resolved decisions. */
@@ -903,6 +906,7 @@ export const buildProgramDesignAdvice = (
   input: ProgramDesignAdvisorInput,
   bundle: GrowSurfInsightsBundle | undefined,
   rendering: {
+    summaryOnly?: boolean;
     mapConfigurationCall?: (call: ProgramDesignAdvice["configurationPlan"][number]) => ProgramDesignAdvice["configurationPlan"][number];
     formatToolReferences?: (text: string) => string;
   } = {},
@@ -911,14 +915,14 @@ export const buildProgramDesignAdvice = (
   const decisions = decide(input);
   const resolvedDecisions = adviceDecisions(input, decisions);
   // Translate typed calls before either structured output or Markdown serializes caller values.
-  const configurationPlan = buildConfigurationPlan(input, decisions).map(call => rendering.mapConfigurationCall?.(call) ?? call);
+  const configurationPlan = rendering.summaryOnly ? [] : buildConfigurationPlan(input, decisions).map(call => rendering.mapConfigurationCall?.(call) ?? call);
   const benchmarkFacts = buildBenchmarkFacts(input, insights);
   const links = bundle?.troubleshootingPlaybook?.docLinks;
   const lines: string[] = [renderTitle(input), ""];
   if (!insights) lines.push(NO_INSIGHTS_NOTE, "");
   lines.push(...renderDraftRecommendation(resolvedDecisions));
 
-  if (input.detail === "summary") {
+  if (input.detail === "summary" || rendering.summaryOnly) {
     lines.push(...renderAdviceSummary(input, insights, resolvedDecisions, configurationPlan, benchmarkFacts));
   } else if (input.programType === "AFFILIATE") {
     lines.push(...renderAffiliateAdvice(insights), ...renderAntiFraudSection(decisions, input.programType), ...renderConfigurationPlan(configurationPlan, resolvedDecisions));
@@ -953,7 +957,7 @@ export const buildProgramDesignAdvice = (
     );
   }
 
-  if (bundle?.programDesignGuidance) {
+  if (bundle?.programDesignGuidance && !rendering.summaryOnly) {
     if (input.includeRules) {
       const rules = applicableRuleSections(bundle.programDesignGuidance, input.programType, links);
       if (rules) lines.push("## How to apply these figures", "", rendering.formatToolReferences?.(rules) ?? rules, "");
@@ -1140,7 +1144,22 @@ export type TroubleshootReferralTrackingInput = z.infer<typeof troubleshootRefer
 export type TroubleshootContext = {
   campaignId?: string | undefined;
   formatToolReferences?: (text: string) => string;
+  summaryOnly?: boolean;
 };
+
+// Playbooks target the full connection. Keep manual questions, but attach a summary
+// tool only where its fields support the check, including checks without a field tag.
+function supportsSummaryCheck(symptom: string, { tool, field }: PlaybookCheck): boolean {
+  if (field) {
+    if (tool === "participant") return Object.hasOwn(V2_OUTPUT_SCHEMAS.get_participant.properties, field);
+    return !!tool && Object.hasOwn(V2_SETTINGS, tool)
+      && Object.hasOwn(V2_SETTINGS[tool as keyof typeof V2_SETTINGS], field);
+  }
+  if (tool === "activity_logs" || tool === "rewards") return true;
+  if (tool === "team" || tool === "emails") return symptom === "participant_emails_not_sending";
+  if (tool === "participant") return symptom === "participant_auth_not_working" || symptom === "zapier_or_webhook_failing";
+  return tool === "installation" && symptom === "sharing_and_copy";
+}
 
 // Matches a symptom by key, or by a label or alias phrase that appears verbatim in the
 // description. Anything looser mis-routes, so an unmatched description returns the list instead.
@@ -1228,18 +1247,18 @@ export const renderTroubleshootingGuide = (
     symptom.aliases?.length ? `Also described as: ${symptom.aliases.join("; ")}.` : "",
     "",
     "The title names the reported symptom. Confirm it from the affected records before treating it as a finding.",
-    symptom.key === "reward_not_issued" ? REWARD_DIAGNOSTIC_GUIDANCE : "",
+    symptom.key === "reward_not_issued" ? (context.summaryOnly ? REWARD_RECORD_GUIDANCE : REWARD_DIAGNOSTIC_GUIDANCE) : "",
     symptom.key === "rest_api_errors" || symptom.key === "participants_not_added"
       ? "Browser JavaScript `growsurf.addParticipant` uses the JavaScript SDK, not the server REST API. Never put a REST API key in browser code. For that call, check the JavaScript error, Universal Code, allowed origin, and participant payload; REST key ownership and REST rate limits do not diagnose it."
       : "",
     "",
     "## Check, in order",
     "",
-    "Run each check with the named tool before you conclude. A setting can suggest the next check; confirm the affected record before naming a cause.",
+    context.summaryOnly ? "" : "Run each check with the named tool before you conclude. A setting can suggest the next check; confirm the affected record before naming a cause.",
     "",
   ];
   for (const check of symptom.checks ?? []) {
-    const tool = toolName(check.tool);
+    const tool = !context.summaryOnly || supportsSummaryCheck(symptom.key, check) ? toolName(check.tool) : undefined;
     const hint = check.tool && PARTICIPANT_SCOPED_TOOL_KEYS.has(check.tool) ? participantHint : "";
     const via = tool ? ` Tool: \`${tool}\`${check.field ? `, field \`${check.field}\`` : ""}${hint}.` : "";
     lines.push(`${check.step}. ${check.question}${via}`);
@@ -1252,8 +1271,9 @@ export const renderTroubleshootingGuide = (
     "",
     table(
       ["Cause", "Fix", "Docs"],
-      (symptom.causes ?? []).map((cause) => {
-        const tool = toolName(cause.tool);
+      (symptom.causes ?? []).filter(cause => !context.summaryOnly || cause.tool !== "trigger_referral").map((cause) => {
+        // Summary tools cannot assign a referrer, trigger a referral or request verification.
+        const tool = context.summaryOnly ? undefined : toolName(cause.tool);
         return [cause.cause, `${cause.fix}${tool ? ` Tool: \`${tool}\`.` : ""}`, (cause.docs ?? []).map((ref) => docLink(ref, links)).join(", ")];
       }),
     ),

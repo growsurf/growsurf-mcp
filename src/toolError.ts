@@ -90,7 +90,7 @@ const toInputValidationErrorText = (err: ZodError): string => {
 };
 
 // Formats only the public API error contract; unknown diagnostic fields never reach MCP clients.
-export const toToolErrorText = (err: unknown): string => {
+export const toToolErrorText = (err: unknown, includeFullToolHints = true): string => {
   if (!err) return "Unknown error.";
   if (typeof err === "string") return sanitizeToolErrorString(err);
   if (err instanceof ZodError) return toInputValidationErrorText(err);
@@ -110,7 +110,8 @@ export const toToolErrorText = (err: unknown): string => {
     const requestId = toRequestId(maybe.requestId);
     if (requestId) publicError.requestId = requestId;
     const hint = typeof publicError.code === "string" ? API_ERROR_HINTS.get(publicError.code) : undefined;
-    if (hint) publicError.hint = hint;
+    // Full-catalog recovery steps can refer to tools or arguments a narrower client cannot use.
+    if (hint && (includeFullToolHints || !hint.includes("growsurf_"))) publicError.hint = hint;
     // The API does not bound this list, so cap it to keep one blocked signup from flooding the
     // model context. The total says how many matched when the list is cut.
     const matchedParticipantIds: unknown = maybe.matchedParticipantIds;
